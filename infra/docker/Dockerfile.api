@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1.7
+# Build from the repo root:
+#   docker build -f infra/docker/Dockerfile.api -t jazzu/api .
+#
+# Single-stage for clarity. Workspace packages (@jazzu/shared, /db,
+# /domain, /mtc-render) ship TypeScript source — we run via tsx at
+# runtime instead of pre-compiling. Slight startup hit, much simpler
+# build, identical to dev behaviour.
+
+FROM node:20.11.0-alpine
+RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+RUN apk add --no-cache python3 make g++ openssl tini
+
+WORKDIR /repo
+
+# Workspace manifests first — pnpm needs the full graph to install.
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json tsconfig.base.json ./
+COPY apps/api/package.json            apps/api/package.json
+COPY apps/worker/package.json         apps/worker/package.json
+COPY apps/web/package.json            apps/web/package.json
+COPY packages/db/package.json         packages/db/package.json
+COPY packages/domain/package.json     packages/domain/package.json
+COPY packages/shared/package.json     packages/shared/package.json
+COPY packages/mocks/package.json      packages/mocks/package.json
+COPY packages/mtc-render/package.json packages/mtc-render/package.json
+
+# Skip Puppeteer's Chromium download in api (worker container has its own).
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+
+RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
+    pnpm config set store-dir /pnpm-store && \
+    pnpm install --frozen-lockfile
+
+# Sources for api + workspace deps it imports.
+COPY apps/api      ./apps/api
+COPY packages      ./packages
+
+# Generate the Prisma client (OS-specific binary).
+RUN pnpm --filter @jazzu/db exec prisma generate --schema=prisma/schema.prisma
+
+ENV NODE_ENV=production \
+    PORT=3001
+WORKDIR /repo/apps/api
+EXPOSE 3001
+ENTRYPOINT ["/sbin/tini", "--"]
+# @swc-node/register — unlike tsx, it emits TypeScript decorator
+# metadata that NestJS needs for constructor-parameter DI.
+# ESM register handles .js-extension imports (TS convention) correctly.
+CMD ["node", "--import", "@swc-node/register/esm-register", "src/main.ts"]

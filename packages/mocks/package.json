@@ -1,0 +1,24 @@
+{
+  "name": "@jazzu/mocks",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./heats": "./src/canonical-heats.ts",
+    "./grade-specs": "./src/grade-specs.ts",
+    "./oes-csv": "./src/oes-csv.ts",
+    "./chemistry": "./src/chemistry.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@jazzu/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

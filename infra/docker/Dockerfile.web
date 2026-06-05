@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1.7
+# Build from the repo root:
+#   docker build -f infra/docker/Dockerfile.web -t jazzu/web .
+#
+# Single-stage. Uses Next.js standalone output for the smallest runtime
+# footprint while still being a single Dockerfile to maintain.
+#
+# debian-slim instead of alpine: alpine's musl libc + Next.js webpack
+# workers occasionally die with SIGBUS during `next build` (V8 mmap
+# behaviour differs from glibc). Slightly larger image, far more reliable.
+
+FROM node:20.11.0-bookworm-slim
+RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 make g++ openssl ca-certificates tini \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /repo
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json tsconfig.base.json ./
+COPY apps/api/package.json            apps/api/package.json
+COPY apps/worker/package.json         apps/worker/package.json
+COPY apps/web/package.json            apps/web/package.json
+COPY packages/db/package.json         packages/db/package.json
+COPY packages/domain/package.json     packages/domain/package.json
+COPY packages/shared/package.json     packages/shared/package.json
+COPY packages/mocks/package.json      packages/mocks/package.json
+COPY packages/mtc-render/package.json packages/mtc-render/package.json
+
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
+    pnpm config set store-dir /pnpm-store && \
+    pnpm install --frozen-lockfile
+
+# Web only needs @jazzu/shared from the workspace.
+COPY packages/shared ./packages/shared
+COPY apps/web        ./apps/web
+
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NODE_OPTIONS=--max-old-space-size=4096
+
+WORKDIR /repo/apps/web
+RUN pnpm exec next build
+
+# Standalone output places the runnable server at .next/standalone/apps/web/server.js
+# and needs the .next/static + public folders alongside it.
+RUN cp -r .next/static .next/standalone/apps/web/.next/static && \
+    (cp -r public .next/standalone/apps/web/public 2>/dev/null || true)
+
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+EXPOSE 3000
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["node", ".next/standalone/apps/web/server.js"]

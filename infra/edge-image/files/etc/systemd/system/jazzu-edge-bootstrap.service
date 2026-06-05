@@ -1,0 +1,13 @@
+[Unit]
+Description=Jazzu edge bootstrap (one-shot: render config, fetch mTLS cert)
+After=network-online.target
+Wants=network-online.target
+Before=jazzu-oes-watcher.service jazzu-modbus-poller.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/jazzu-edge-bootstrap.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

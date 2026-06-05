@@ -1,0 +1,73 @@
+# Example edge config. Copy to /etc/jazzu/edge.yaml on the plant box.
+#   OES watcher:    python -m jazzu_edge.cli.oes_watcher    --config /etc/jazzu/edge.yaml
+#   Modbus poller:  python -m jazzu_edge.cli.modbus_poller --config /etc/jazzu/edge.yaml
+
+oes_watcher:
+  enabled: true
+  watch_dir: ./watched/oes-exports
+  archive_dir: ./watched/oes-archive
+  instrument:
+    instrument_id: bruker_q4_18_4412
+    element_columns:
+      C: C
+      Mn: Mn
+      Si: Si
+      S: S
+      P: P
+      Cu: Cu
+      Cr: Cr
+      Ni: Ni
+      Mo: Mo
+    filename_pattern: '(?P<sample_no>S\d+)-(?P<heat_no>HT-[A-Z]{3}-\d{8}-\d{3,})'
+
+# spec.md §4.2 — read-only Modbus poller. R8: never writes.
+modbus_poller:
+  enabled: true
+  poll_interval_s: 60
+  meters:
+    - id: if02_kwh
+      type: electrical
+      plant_code: SRK
+      protocol: modbus_tcp
+      host: 10.20.30.41
+      port: 502
+      unit_id: 1
+      totaliser_register:
+        address: 40001
+        type: float32
+        scale: 1.0
+      unit: kWh
+    - id: if01_kwh
+      type: electrical
+      plant_code: SRK
+      protocol: modbus_tcp
+      host: 10.20.30.42
+      port: 502
+      unit_id: 1
+      totaliser_register: { address: 40001, type: float32, scale: 1.0 }
+      unit: kWh
+    - id: rhf_oil_flow
+      type: oil
+      plant_code: SRK
+      protocol: modbus_rtu
+      serial_port: /dev/ttyUSB0
+      baud: 9600
+      unit_id: 3
+      totaliser_register: { address: 40100, type: float32, scale: 0.01 }
+      unit: L
+    - id: mill_kwh
+      type: electrical
+      plant_code: SRK
+      protocol: modbus_tcp
+      host: 10.20.30.55
+      port: 502
+      unit_id: 1
+      totaliser_register: { address: 40001, type: float32, scale: 1.0 }
+      unit: kWh
+
+sync:
+  cloud_base_url: http://localhost:3001/api/v1
+  edge_site: srk
+  actor_emp_id: svc:edge-srk
+  timeout_s: 10
+  max_retries: 5

@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Jazzu Steel — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF8F4;
+    --surface: #FFFFFF;
+    --ink: #0E0E10;
+    --ink-2: #4A4640;
+    --ink-3: #8A857C;
+    --ink-4: #B8B2A6;
+    --rule: #E4DFD4;
+    --rule-2: #EFEAE0;
+    --accent: #B53F10;
+    --accent-2: #D96E3D;
+    --accent-soft: #F4E4D6;
+    --ok: #2E7D46;
+    --ok-soft: #E6F0E8;
+    --warn: #A66B00;
+    --warn-soft: #FBEFD4;
+    --err: #B53F10;
+    --err-soft: #F4E4D6;
+    --sidebar: #161414;
+    --sidebar-ink: #E8E4DA;
+    --sidebar-muted: #837E74;
+    --sidebar-rule: #2A2724;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+
+  /* LAYOUT */
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  /* SIDEBAR */
+  aside.sidebar {
+    background: var(--sidebar);
+    color: var(--sidebar-ink);
+    display: flex; flex-direction: column;
+    padding: 20px 0;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .brand {
+    padding: 0 22px 22px;
+    border-bottom: 1px solid var(--sidebar-rule);
+  }
+  .brand .logo {
+    font-family: "Fraunces", serif;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .brand .logo em { font-style: italic; color: var(--accent-2); font-weight: 400; }
+  .brand .sub {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--sidebar-muted);
+    margin-top: 6px;
+  }
+  .plant-pick {
+    margin: 16px 14px;
+    border: 1px solid var(--sidebar-rule);
+    border-radius: 6px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .plant-pick .pp-lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--sidebar-muted);
+  }
+  .plant-pick .pp-val {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--sidebar-ink);
+    margin-top: 2px;
+  }
+  .plant-pick .chev { color: var(--sidebar-muted); font-size: 10px; }
+
+  nav.navlist { padding: 8px 10px; flex: 1; overflow: auto; }
+  nav.navlist .section {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--sidebar-muted);
+    padding: 14px 12px 6px;
+  }
+  nav.navlist a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: 5px;
+    color: var(--sidebar-ink);
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 1;
+    margin-bottom: 1px;
+    cursor: pointer;
+  }
+  nav.navlist a:hover { background: rgba(255,255,255,0.04); }
+  nav.navlist a.active { background: #fff; color: var(--ink); font-weight: 500; }
+  nav.navlist a.active .ico { color: var(--accent); }
+  nav.navlist a .ico { color: var(--sidebar-muted); width: 14px; font-family: "IBM Plex Mono", monospace; font-size: 11px; text-align: center; }
+  nav.navlist a .badge {
+    margin-left: auto;
+    background: var(--accent); color: #fff;
+    font-size: 10px; font-weight: 600;
+    padding: 1px 6px; border-radius: 8px;
+    font-family: "IBM Plex Mono", monospace;
+  }
+
+  .sidebar-foot {
+    padding: 14px 18px;
+    border-top: 1px solid var(--sidebar-rule);
+    font-size: 11px;
+    color: var(--sidebar-muted);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .sidebar-foot .av {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 11px;
+  }
+  .sidebar-foot b { color: var(--sidebar-ink); font-weight: 500; display: block; }
+
+  /* MAIN */
+  main.view {
+    display: flex; flex-direction: column;
+    min-width: 0;
+  }
+  header.topbar {
+    height: 56px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--rule);
+    display: flex; align-items: center; padding: 0 26px;
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: saturate(150%) blur(8px);
+  }
+  header.topbar .crumbs {
+    font-size: 12.5px; color: var(--ink-3);
+    display: flex; align-items: center; gap: 8px;
+  }
+  header.topbar .crumbs b { color: var(--ink); font-weight: 500; }
+  header.topbar .crumbs .sep { color: var(--ink-4); }
+  header.topbar .spacer { flex: 1; }
+  header.topbar .tick {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px; color: var(--ink-3);
+    display: flex; align-items: center; gap: 8px;
+    padding-right: 16px;
+  }
+  header.topbar .tick .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.45 } }
+  header.topbar button.btn {
+    background: var(--ink); color: #fff;
+    border: 0; padding: 8px 14px; border-radius: 5px;
+    font-family: "IBM Plex Sans"; font-weight: 500; font-size: 12.5px;
+    cursor: pointer;
+  }
+  header.topbar button.btn:hover { background: #000; }
+
+  .content { padding: 28px 32px 48px; max-width: 1200px; }
+
+  /* PAGE HEAD */
+  .page-head { margin-bottom: 22px; }
+  .page-head .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .page-head h1 {
+    font-family: "Fraunces", serif;
+    font-weight: 500;
+    font-size: 32px;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    margin: 0 0 4px 0;
+  }
+  .page-head h1 em { font-style: italic; color: var(--accent); font-weight: 400; }
+  .page-head .lede {
+    color: var(--ink-2); font-size: 13.5px; line-height: 1.5; max-width: 720px;
+  }
+
+  /* CARDS, TILES */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 16px 18px;
+    position: relative;
+  }
+  .tile .lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-3);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tile .lbl .tag {
+    background: var(--accent-soft); color: var(--accent);
+    padding: 1px 6px; border-radius: 2px;
+    font-size: 8.5px;
+  }
+  .tile .val {
+    font-family: "Fraunces", serif;
+    font-size: 30px; font-weight: 500; line-height: 1;
+    margin-top: 8px; letter-spacing: -0.015em;
+  }
+  .tile .val .unit { font-size: 14px; color: var(--ink-3); font-weight: 400; margin-left: 3px; }
+  .tile .sub {
+    color: var(--ink-3); font-size: 11.5px; margin-top: 5px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .delta { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 500; }
+  .delta.up { color: var(--ok); }
+  .delta.down { color: var(--err); }
+
+  /* PANELS */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    margin-bottom: 16px;
+  }
+  .panel-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--rule);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel-head h3 {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 13.5px; font-weight: 600;
+    margin: 0; letter-spacing: -0.005em;
+  }
+  .panel-head .muted { color: var(--ink-3); font-size: 11.5px; margin-left: auto; font-family: "IBM Plex Mono", monospace; }
+  .panel-body { padding: 16px 18px; }
+  .panel-body.tight { padding: 0; }
+
+  /* TWO-COL LAYOUT */
+  .col-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  .col-3-1 { display: grid; grid-template-columns: 3fr 1fr; gap: 14px; }
+
+  /* TABLES */
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.tbl th {
+    text-align: left; padding: 10px 14px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-3); font-weight: 500;
+    border-bottom: 1px solid var(--rule);
+    background: #FBF9F4;
+  }
+  table.tbl td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--rule-2);
+    color: var(--ink);
+    vertical-align: middle;
+  }
+  table.tbl tbody tr { cursor: pointer; }
+  table.tbl tbody tr:hover { background: #FBF9F4; }
+  table.tbl td.mono, table.tbl th.mono { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; }
+  table.tbl tbody tr:last-child td { border-bottom: none; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; letter-spacing: 0.05em;
+    padding: 2px 7px; border-radius: 3px;
+    font-weight: 500;
+  }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.err { background: var(--err-soft); color: var(--err); }
+  .pill.mute { background: #F0ECE2; color: var(--ink-3); }
+  .pill .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  /* ALERTS */
+  .alert-row {
+    display: flex; gap: 12px; padding: 10px 18px;
+    border-left: 3px solid var(--err);
+    background: #FDF6F0;
+    border-bottom: 1px solid var(--rule-2);
+  }
+  .alert-row:last-child { border-bottom: none; }
+  .alert-row .at { font-family: "IBM Plex Mono", monospace; font-size: 10px; color: var(--ink-3); min-width: 60px; padding-top: 2px; }
+  .alert-row .bd { flex: 1; font-size: 12.5px; line-height: 1.45; color: var(--ink); }
+  .alert-row .bd b { font-weight: 600; }
+  .alert-row .action { font-size: 11.5px; color: var(--accent); font-weight: 500; align-self: center; cursor: pointer; }
+
+  /* GENEALOGY TREE */
+  .tree {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11.5px;
+    line-height: 1.75;
+    color: var(--ink-2);
+    padding: 14px 18px;
+    background: #FBF9F4;
+    border-radius: 4px;
+  }
+  .tree .node { display: flex; gap: 8px; }
+  .tree .node .tg {
+    background: #fff; border: 1px solid var(--rule); padding: 1px 7px;
+    border-radius: 2px; color: var(--ink); font-weight: 500;
+    font-size: 10.5px;
+  }
+  .tree .node .tg.heat { border-color: var(--accent); color: var(--accent); }
+  .tree .node .meta { color: var(--ink-3); }
+  .tree .indent { color: var(--ink-4); }
+
+  /* HEAT DETAIL HERO */
+  .heat-hero {
+    background: linear-gradient(180deg, #FFF 0%, #FAF7F0 100%);
+    border: 1px solid var(--rule); border-radius: 6px;
+    padding: 20px 24px; margin-bottom: 16px;
+    display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: center;
+  }
+  .heat-hero .no {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .heat-hero .ttl {
+    font-family: "Fraunces", serif;
+    font-size: 28px; font-weight: 500;
+    letter-spacing: -0.015em;
+    margin: 2px 0 6px; line-height: 1;
+  }
+  .heat-hero .ttl .grade { color: var(--accent); font-style: italic; font-weight: 400; }
+  .heat-hero .row {
+    display: flex; gap: 22px; margin-top: 10px;
+    font-size: 12.5px; color: var(--ink-2);
+    flex-wrap: wrap;
+  }
+  .heat-hero .row .kv .k {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 3px;
+  }
+  .heat-hero .row .kv .v { color: var(--ink); font-weight: 500; font-size: 13px; }
+  .heat-hero .badge-col { text-align: right; }
+  .heat-hero .big-status {
+    font-family: "Fraunces", serif;
+    font-size: 16px; font-style: italic; color: var(--ok); font-weight: 500;
+  }
+
+  /* CHEMISTRY TABLE */
+  .chem {
+    display: grid;
+    grid-template-columns: 80px repeat(8, 1fr);
+    font-family: "IBM Plex Mono", monospace; font-size: 11.5px;
+    border-radius: 4px; overflow: hidden;
+    border: 1px solid var(--rule);
+  }
+  .chem > div { padding: 8px 10px; border-bottom: 1px solid var(--rule-2); border-right: 1px solid var(--rule-2); text-align: center; }
+  .chem > div:nth-child(9n) { border-right: none; }
+  .chem .hd {
+    background: #FBF9F4; font-weight: 600;
+    color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.1em;
+    font-size: 9.5px;
+  }
+  .chem .lbl { background: #FBF9F4; font-weight: 600; color: var(--ink); text-align: left; padding-left: 14px; font-size: 10.5px; }
+  .chem .cell-warn { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+  .chem .cell-ok { color: var(--ink); }
+
+  /* ENERGY STRIP */
+  .e-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .e-box {
+    border: 1px solid var(--rule); border-radius: 5px; padding: 12px 14px;
+    background: #FBF9F4;
+  }
+  .e-box .lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .e-box .val {
+    font-family: "Fraunces", serif;
+    font-size: 22px; font-weight: 500; letter-spacing: -0.015em;
+    margin-top: 4px; line-height: 1;
+  }
+  .e-box .val .u { font-size: 12px; color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+  .e-box .sub { font-size: 11px; color: var(--ink-3); margin-top: 6px; }
+
+  /* TIMELINE */
+  .tl {
+    position: relative;
+    padding-left: 16px;
+  }
+  .tl::before {
+    content: ""; position: absolute; left: 4px; top: 6px; bottom: 6px;
+    width: 1px; background: var(--rule);
+  }
+  .tl .ev {
+    position: relative; padding: 6px 0 10px;
+    font-size: 12px;
+  }
+  .tl .ev::before {
+    content: ""; position: absolute; left: -15px; top: 9px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--rule);
+  }
+  .tl .ev.ok::before { background: var(--ok); }
+  .tl .ev .t {
+    font-family: "IBM Plex Mono", monospace; font-size: 10px;
+    color: var(--ink-3); letter-spacing: 0.06em;
+  }
+  .tl .ev .x { color: var(--ink); margin-top: 2px; }
+  .tl .ev .x b { font-weight: 500; }
+
+  /* BUTTONS */
+  .btn-line {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--ink); background: #fff;
+    border-radius: 4px; cursor: pointer;
+    font-size: 12px; font-weight: 500; color: var(--ink);
+  }
+  .btn-line:hover { background: var(--ink); color: #fff; }
+  .btn-line.accent { border-color: var(--accent); color: var(--accent); }
+  .btn-line.accent:hover { background: var(--accent); color: #fff; }
+
+  /* BUNDLE LOOKUP */
+  .lookup-box {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
+    padding: 22px 24px; margin-bottom: 16px;
+  }
+  .lookup-box .lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 10px;
+  }
+  .lookup-box .input-row { display: flex; gap: 8px; }
+  .lookup-box input {
+    flex: 1; border: 1px solid var(--rule); padding: 12px 14px;
+    border-radius: 4px; font-family: "IBM Plex Mono", monospace;
+    font-size: 13px; color: var(--ink); background: #FBF9F4;
+  }
+  .lookup-box input:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .lookup-box button {
+    background: var(--ink); color: #fff; border: 0; border-radius: 4px;
+    padding: 12px 22px; font-weight: 500; font-size: 13px; cursor: pointer;
+  }
+  .lookup-box button:hover { background: var(--accent); }
+  .lookup-hint {
+    margin-top: 10px; font-size: 11.5px; color: var(--ink-3);
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .lookup-hint a { color: var(--accent); cursor: pointer; border-bottom: 1px dashed var(--accent); }
+
+  /* MTC PREVIEW */
+  .mtc-wrap { display: grid; grid-template-columns: 3fr 1fr; gap: 16px; }
+  .mtc-paper {
+    background: #fff; border: 1px solid var(--rule); border-radius: 4px;
+    padding: 28px 32px; font-size: 11px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.03), 0 8px 24px -12px rgba(0,0,0,0.1);
+  }
+  .mtc-paper .mtc-head {
+    display: grid; grid-template-columns: 1fr auto; gap: 16px;
+    padding-bottom: 14px; border-bottom: 2px solid var(--ink);
+  }
+  .mtc-paper .co {
+    font-family: "Fraunces", serif; font-size: 22px; font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .mtc-paper .co-sub {
+    font-size: 10px; color: var(--ink-3); margin-top: 3px; line-height: 1.4;
+  }
+  .mtc-paper .mtc-title {
+    text-align: right;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .mtc-paper .mtc-title .ttl {
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3);
+  }
+  .mtc-paper .mtc-title .no {
+    font-size: 15px; color: var(--ink); font-weight: 600; margin-top: 3px;
+  }
+  .mtc-paper .mtc-meta {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    padding: 12px 0; border-bottom: 1px solid var(--rule);
+    font-size: 10.5px;
+  }
+  .mtc-paper .mtc-meta .k {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3);
+  }
+  .mtc-paper .mtc-meta .v { color: var(--ink); font-weight: 500; margin-top: 2px; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+  .mtc-paper h4 {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink); margin: 16px 0 8px; font-weight: 600;
+  }
+  .mtc-paper table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  .mtc-paper table th {
+    text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--ink);
+    font-family: "IBM Plex Mono", monospace; font-size: 9px;
+    letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+  }
+  .mtc-paper table td {
+    padding: 5px 8px; border-bottom: 1px solid var(--rule-2);
+    font-family: "IBM Plex Mono", monospace; font-size: 10.5px;
+  }
+  .mtc-paper .mtc-foot {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+    margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule);
+    font-size: 10px;
+  }
+  .mtc-paper .sig {
+    font-family: "Fraunces", serif; font-style: italic; font-size: 14px; color: var(--ink);
+    margin-bottom: 2px; border-bottom: 1px solid var(--ink); padding-bottom: 3px; max-width: 140px;
+  }
+  .mtc-paper .sig-name { font-size: 10px; color: var(--ink); font-weight: 600; }
+  .mtc-paper .sig-ttl { font-size: 9.5px; color: var(--ink-3); }
+  .qr { margin-left: auto; display: block; }
+  .qr-lbl { text-align: right; font-size: 9px; color: var(--ink-3); margin-top: 3px; font-family: "IBM Plex Mono", monospace; }
+
+  .mtc-side .side-block {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 5px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .mtc-side .side-block .sb-lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3);
+    margin-bottom: 8px;
+  }
+  .mtc-side .side-block .sb-val {
+    font-family: "Fraunces", serif; font-size: 18px; font-weight: 500; line-height: 1.1;
+  }
+  .mtc-side .side-block .sb-val em { font-style: italic; color: var(--accent); }
+  .mtc-side .side-block .sb-sub { font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+
+  /* HISTOGRAM BARS (simple CSS) */
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 50px; }
+  .bars .b {
+    flex: 1;
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+    border-radius: 1px;
+    min-height: 4px;
+    position: relative;
+  }
+  .bars .b.warn { background: linear-gradient(180deg, #E8A555, #A66B00); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; right: 24px; bottom: 24px;
+    background: var(--ink); color: #fff;
+    padding: 12px 18px; border-radius: 6px;
+    font-size: 13px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    display: none;
+    z-index: 50;
+  }
+  .toast.show { display: block; animation: toastIn 0.3s ease; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
+
+  /* DEMO BANNER */
+  .demo-banner {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-bottom: 1px solid #E9D8AE;
+    padding: 6px 24px;
+    font-size: 11.5px;
+    font-family: "IBM Plex Mono", monospace;
+    letter-spacing: 0.08em;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .demo-banner b { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">Jazzu <em>Steel</em></div>
+      <div class="sub">MES · v0.1 demo</div>
+    </div>
+
+    <div class="plant-pick" onclick="togglePlant()">
+      <div>
+        <div class="pp-lbl">Plant</div>
+        <div class="pp-val" id="plantName">Srikalahasti</div>
+      </div>
+      <div class="chev">⇅</div>
+    </div>
+
+    <nav class="navlist">
+      <div class="section">Operate</div>
+      <a onclick="go('/')" data-route="/"><span class="ico">◐</span> Dashboard</a>
+      <a onclick="go('/heats')" data-route="/heats"><span class="ico">⬢</span> Heats</a>
+      <a onclick="go('/chemistry')" data-route="/chemistry"><span class="ico">◊</span> Chemistry<span class="badge">1</span></a>
+      <a onclick="go('/quality')" data-route="/quality"><span class="ico">✓</span> Quality &amp; MTC</a>
+      <a onclick="go('/energy')" data-route="/energy"><span class="ico">⚡</span> Energy</a>
+
+      <div class="section">Trace</div>
+      <a onclick="go('/lookup')" data-route="/lookup"><span class="ico">⌕</span> Bundle Lookup</a>
+
+      <div class="section">Admin</div>
+      <a><span class="ico">⚙</span> Settings</a>
+      <a><span class="ico">↗</span> Tally Sync</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="av">VG</div>
+      <div>
+        <b>Vinod Garg</b>
+        Managing Director
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="view">
+    <div class="demo-banner">
+      <div><b>DEMO BUILD</b> — mock data, no PLC connection</div>
+      <div id="clock">22 Apr 2026 · 21:42 IST</div>
+    </div>
+
+    <header class="topbar">
+      <div class="crumbs" id="crumbs"><b>Dashboard</b></div>
+      <div class="spacer"></div>
+      <div class="tick"><span class="dot"></span> live · edge ok · last sync 2s</div>
+      <button class="btn" onclick="go('/lookup')">Bundle Lookup ⌕</button>
+    </header>
+
+    <div class="content" id="view"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================
+   MOCK DATA
+   ========================================= */
+const MOCK = {
+  plant: 'Srikalahasti',
+  shift: 'B (14:00–22:00)',
+  date: '22 Apr 2026',
+
+  kpis: {
+    production_mt: 61.21,
+    production_target_mt: 68,
+    yield_pct: 91.4,
+    yield_trend: +0.6,
+    mtcs_today: 47,
+    mtcs_trend: +4,
+    energy_kwh_mt: 685.9,
+    energy_benchmark: 672,
+  },
+
+  heats: [
+    { no:'HT-SRK-20260422-009', furnace:'IF-02', grade:'Fe500D', tap:'21:12', weight:9.74, chem:'out_of_spec', bundles:0, energy:698.1, status:'on_hold',
+      alert:'Sulphur 0.047% — QA review' },
+    { no:'HT-SRK-20260422-008', furnace:'IF-01', grade:'Fe500D', tap:'20:34', weight:9.88, chem:'ok', bundles:9, energy:682.3, status:'ok' },
+    { no:'HT-SRK-20260422-007', furnace:'IF-02', grade:'Fe500D', tap:'14:32', weight:9.82, chem:'ok', bundles:12, energy:685.5, status:'ok',
+      featured:true },
+    { no:'HT-SRK-20260422-006', furnace:'IF-01', grade:'Fe550',  tap:'13:48', weight:9.91, chem:'ok', bundles:11, energy:691.0, status:'ok' },
+    { no:'HT-SRK-20260422-005', furnace:'IF-02', grade:'Fe500',  tap:'12:59', weight:9.77, chem:'ok', bundles:10, energy:678.8, status:'ok' },
+    { no:'HT-SRK-20260422-004', furnace:'IF-01', grade:'Fe500D', tap:'11:41', weight:9.86, chem:'ok', bundles:13, energy:688.2, status:'ok' },
+    { no:'HT-SRK-20260422-003', furnace:'IF-02', grade:'Fe500D', tap:'10:22', weight:9.80, chem:'ok', bundles:11, energy:686.7, status:'ok' },
+    { no:'HT-SRK-20260422-002', furnace:'IF-01', grade:'Fe550D', tap:'08:58', weight:9.93, chem:'warn', bundles:12, energy:694.1, status:'ok' },
+    { no:'HT-SRK-20260422-001', furnace:'IF-02', grade:'Fe500',  tap:'07:21', weight:9.79, chem:'ok', bundles:11, energy:681.5, status:'ok' },
+    { no:'HT-SRK-20260421-028', furnace:'IF-01', grade:'Fe500D', tap:'23:47', weight:9.85, chem:'ok', bundles:13, energy:684.9, status:'ok' },
+  ],
+
+  heat007: {
+    no: 'HT-SRK-20260422-007',
+    grade: 'Fe500D',
+    furnace: 'IF-02 (10 MT induction)',
+    operator: 'Rajesh K. (EMP-0421)',
+    shift: 'B',
+    started: '22 Apr 2026 · 13:34:02',
+    tapped: '22 Apr 2026 · 14:32:18',
+    tap_weight: 9.82,
+    tap_temp: 1618,
+    tap_to_tap: 58,
+    energy_total_kwh: 6742,
+    energy_per_mt: 685.5,
+
+    charges: [
+      { mat:'Sponge Iron (DRI)', lot:'DRI-SRK-0422-07', kg: 7500, pct: 72.9 },
+      { mat:'Scrap HMS-1',       lot:'SCR-22-04-11',  kg: 1800, pct: 17.5 },
+      { mat:'Ferro-Silicon',     lot:'FSI-LOT-88',    kg: 12,   pct: 0.1 },
+      { mat:'Ferro-Manganese',   lot:'FMN-LOT-42',    kg: 48,   pct: 0.5 },
+      { mat:'Carbon (petcoke)',  lot:'PC-Q2-031',     kg: 22,   pct: 0.2 },
+    ],
+
+    chem: {
+      elements: ['C','Mn','Si','S','P','Cu','Cr','Ni'],
+      spec: {
+        C:  [0.20, 0.25],
+        Mn: [0.60, 1.50],
+        Si: [0.10, 0.35],
+        S:  [0.00, 0.045],
+        P:  [0.00, 0.045],
+        Cu: [0.00, 0.40],
+        Cr: [0.00, 0.30],
+        Ni: [0.00, 0.30],
+      },
+      samples: [
+        { no:'S1', at:'13:58', values:{C:0.245,Mn:0.712,Si:0.172,S:0.041,P:0.039,Cu:0.20,Cr:0.11,Ni:0.08} },
+        { no:'S2', at:'14:18', values:{C:0.228,Mn:0.758,Si:0.182,S:0.042,P:0.038,Cu:0.21,Cr:0.11,Ni:0.08} },
+        { no:'S3', at:'14:28', values:{C:0.226,Mn:0.764,Si:0.184,S:0.041,P:0.038,Cu:0.21,Cr:0.11,Ni:0.08} },
+      ]
+    },
+
+    bundles: [
+      { no:'BN-SRK-20260422-0410', dia:12, grade:'Fe500D', weight:2080, mtc:'MTC-SRK-2026-04869', to:'Sree Constructions' },
+      { no:'BN-SRK-20260422-0411', dia:12, grade:'Fe500D', weight:2094, mtc:'MTC-SRK-2026-04870', to:'Sree Constructions' },
+      { no:'BN-SRK-20260422-0412', dia:12, grade:'Fe500D', weight:2098, mtc:'MTC-SRK-2026-04871', to:'Sree Constructions' },
+      { no:'BN-SRK-20260422-0413', dia:16, grade:'Fe500D', weight:2110, mtc:'MTC-SRK-2026-04872', to:'Ramesh Associates' },
+    ],
+
+    events: [
+      { t:'13:34', x:'Heat created — charge plan approved', ok:true },
+      { t:'13:38', x:'Sponge iron charged — 7,500 kg (DRI-SRK-0422-07)', ok:true },
+      { t:'13:41', x:'Scrap HMS-1 charged — 1,800 kg', ok:true },
+      { t:'13:58', x:'Pre-tap sample S1 taken — chemistry OK', ok:true },
+      { t:'14:02', x:'Ferro-alloys added (FeSi 12 kg, FeMn 48 kg)', ok:true },
+      { t:'14:18', x:'Sample S2 — S trending high (0.042%)', ok:false },
+      { t:'14:22', x:'Operator decision: continue, target S < 0.043 on S3', ok:true },
+      { t:'14:28', x:'Sample S3 — S = 0.041%, all elements in spec', ok:true },
+      { t:'14:32', x:'Tapped: 9.82 MT @ 1618°C', ok:true },
+    ],
+  },
+
+  mtc: {
+    no: 'MTC-SRK-2026-04871',
+    bundle: 'BN-SRK-20260422-0412',
+    heat: 'HT-SRK-20260422-007',
+    grade: 'Fe 500 D',
+    dia: 12, length: 12,
+    weight_mt: 2.098,
+    customer: 'Sree Constructions Pvt. Ltd.',
+    customer_po: 'SC/PO/26-27/0421',
+    challan: 'DC/SRK/26-27/04871',
+    tested_by: 'Lakshmi P. (QC-0118)',
+    signed_by: 'T. Ravindran',
+    signed_title: 'Head — Quality Assurance',
+    signed_at: '22 Apr 2026 · 19:15 IST',
+    chemistry: [
+      ['C','0.228','0.20 – 0.25','OK'],
+      ['Mn','0.758','0.60 – 1.50','OK'],
+      ['Si','0.182','0.10 – 0.35','OK'],
+      ['S','0.042','max 0.045','OK'],
+      ['P','0.038','max 0.045','OK'],
+      ['CE','0.398','max 0.420','OK'],
+    ],
+    mechanical: [
+      ['Yield Strength (YS)','527 MPa','min 500 MPa','PASS'],
+      ['Ultimate Tensile (UTS)','614 MPa','min 565 MPa','PASS'],
+      ['UTS / YS Ratio','1.165','min 1.08','PASS'],
+      ['Elongation','18.4 %','min 16 %','PASS'],
+      ['Bend (3d mandrel, 180°)','No cracks','PASS','PASS'],
+      ['Rebend (5d mandrel, 135°)','No cracks','PASS','PASS'],
+      ['Mass per metre','0.888 kg/m','0.885 ± 4.5%','PASS'],
+    ],
+  },
+
+  // Chemistry trend (last 20 heats, S value in %)
+  sulphurTrend: [0.038, 0.040, 0.039, 0.041, 0.042, 0.038, 0.037, 0.040, 0.039, 0.041, 0.042, 0.043, 0.041, 0.041, 0.042, 0.040, 0.041, 0.042, 0.041, 0.047],
+
+  energyTrend: [678, 682, 686, 691, 684, 687, 685, 688, 692, 686, 682, 679, 685, 686, 689, 685, 688, 683, 686, 685.5],
+
+  mtcs: [
+    { no:'MTC-SRK-2026-04871', bundle:'BN-SRK-20260422-0412', grade:'Fe500D', dia:12, wt:2.098, cust:'Sree Constructions', status:'signed' },
+    { no:'MTC-SRK-2026-04870', bundle:'BN-SRK-20260422-0411', grade:'Fe500D', dia:12, wt:2.094, cust:'Sree Constructions', status:'signed' },
+    { no:'MTC-SRK-2026-04869', bundle:'BN-SRK-20260422-0410', grade:'Fe500D', dia:12, wt:2.080, cust:'Sree Constructions', status:'signed' },
+    { no:'MTC-SRK-2026-04868', bundle:'BN-SRK-20260422-0409', grade:'Fe500D', dia:16, wt:2.112, cust:'Ramesh Associates', status:'signed' },
+    { no:'MTC-SRK-2026-04867', bundle:'BN-SRK-20260422-0408', grade:'Fe500D', dia:16, wt:2.118, cust:'Ramesh Associates', status:'signed' },
+    { no:'MTC-SRK-2026-04866', bundle:'BN-SRK-20260422-0407', grade:'Fe550',  dia:20, wt:2.146, cust:'NHAI / L&T JV',      status:'signed' },
+    { no:'MTC-SRK-2026-04865', bundle:'BN-SRK-20260422-0406', grade:'Fe550',  dia:20, wt:2.132, cust:'NHAI / L&T JV',      status:'signed' },
+    { no:'MTC-SRK-2026-04864', bundle:'BN-SRK-20260422-0405', grade:'Fe500',  dia:8,  wt:1.984, cust:'Pudukkottai Traders', status:'signed' },
+  ],
+};
+
+/* =========================================
+   ROUTER
+   ========================================= */
+function go(path, params) {
+  const full = params ? path + '?' + new URLSearchParams(params).toString() : path;
+  location.hash = '#' + full;
+}
+
+function currentRoute() {
+  const h = location.hash.replace(/^#/, '') || '/';
+  const [path, qs] = h.split('?');
+  const params = {};
+  if (qs) new URLSearchParams(qs).forEach((v,k) => params[k] = v);
+  return { path, params };
+}
+
+function render() {
+  const { path, params } = currentRoute();
+
+  // Active nav
+  document.querySelectorAll('nav.navlist a[data-route]').forEach(a => {
+    const r = a.getAttribute('data-route');
+    a.classList.toggle('active', r === path || (r !== '/' && path.startsWith(r)));
+  });
+  document.querySelector('nav.navlist a[data-route="/"]').classList.toggle('active', path === '/');
+
+  // Breadcrumbs
+  setCrumbs(path, params);
+
+  // Route
+  const view = document.getElementById('view');
+  if (path === '/')               view.innerHTML = renderDashboard();
+  else if (path === '/heats')     view.innerHTML = renderHeats();
+  else if (path.startsWith('/heats/')) view.innerHTML = renderHeatDetail(path.split('/')[2]);
+  else if (path === '/chemistry') view.innerHTML = renderChemistry();
+  else if (path === '/quality')   view.innerHTML = renderQuality();
+  else if (path.startsWith('/mtc/')) view.innerHTML = renderMTC(path.split('/')[2]);
+  else if (path === '/energy')    view.innerHTML = renderEnergy();
+  else if (path === '/lookup')    view.innerHTML = renderLookup();
+  else                            view.innerHTML = `<div style="padding:40px 0; color:var(--ink-3)">Not found.</div>`;
+
+  window.scrollTo(0,0);
+}
+
+function setCrumbs(path, params) {
+  const el = document.getElementById('crumbs');
+  const home = `<a onclick="go('/')">Home</a>`;
+  let html = '<b>Dashboard</b>';
+  if (path === '/heats')        html = `${home}<span class="sep">/</span><b>Heats</b>`;
+  else if (path.startsWith('/heats/')) html = `${home}<span class="sep">/</span><a onclick="go('/heats')">Heats</a><span class="sep">/</span><b>${path.split('/')[2]}</b>`;
+  else if (path === '/chemistry')html = `${home}<span class="sep">/</span><b>Chemistry</b>`;
+  else if (path === '/quality')  html = `${home}<span class="sep">/</span><b>Quality &amp; MTC</b>`;
+  else if (path.startsWith('/mtc/')) html = `${home}<span class="sep">/</span><a onclick="go('/quality')">Quality &amp; MTC</a><span class="sep">/</span><b>${path.split('/')[2]}</b>`;
+  else if (path === '/energy')   html = `${home}<span class="sep">/</span><b>Energy</b>`;
+  else if (path === '/lookup')   html = `${home}<span class="sep">/</span><b>Bundle Lookup</b>`;
+  el.innerHTML = html;
+}
+
+window.addEventListener('hashchange', render);
+window.addEventListener('DOMContentLoaded', render);
+
+/* =========================================
+   VIEWS
+   ========================================= */
+
+function renderDashboard() {
+  const k = MOCK.kpis;
+  const pct = (k.production_mt / k.production_target_mt * 100).toFixed(0);
+  const eDelta = ((k.energy_kwh_mt - k.energy_benchmark) / k.energy_benchmark * 100).toFixed(1);
+
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Shift B · ${MOCK.date}</div>
+      <h1>Good evening, <em>Vinod</em>.</h1>
+      <div class="lede">Srikalahasti is running at ${pct}% of shift target. One heat is on hold for QA review (high sulphur). Puducherry rollout starts in 6 weeks.</div>
+    </div>
+
+    <div class="grid-4">
+      <div class="tile">
+        <div class="lbl">Production · shift B</div>
+        <div class="val">${k.production_mt}<span class="unit">MT</span></div>
+        <div class="sub">Target ${k.production_target_mt} MT · <span class="delta up">▲ ${pct}%</span></div>
+      </div>
+      <div class="tile">
+        <div class="lbl">Yield · DRI → bar</div>
+        <div class="val">${k.yield_pct}<span class="unit">%</span></div>
+        <div class="sub"><span class="delta up">▲ ${k.yield_trend.toFixed(1)}%</span> vs last shift</div>
+      </div>
+      <div class="tile">
+        <div class="lbl">MTCs generated</div>
+        <div class="val">${k.mtcs_today}</div>
+        <div class="sub"><span class="delta up">▲ ${k.mtcs_trend}</span> vs yesterday · auto-signed</div>
+      </div>
+      <div class="tile">
+        <div class="lbl">Energy · IF</div>
+        <div class="val">${k.energy_kwh_mt}<span class="unit">kWh/MT</span></div>
+        <div class="sub">Benchmark ${k.energy_benchmark} · <span class="delta down">▲ ${eDelta}%</span></div>
+      </div>
+    </div>
+
+    <div class="col-2">
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Live heats</h3>
+            <div class="muted">IF-01 · IF-02 · 2 active</div>
+          </div>
+          <div class="panel-body">
+            ${liveHeat('HT-SRK-20260422-010', 'IF-01', 'Fe500D', 'charging', 34, '7.2 MT of 9.9 MT charge complete')}
+            ${liveHeat('HT-SRK-20260422-011', 'IF-02', 'Fe500D', 'heating', 68, 'Melt complete. Awaiting pre-tap sample S1.')}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Recent heats today</h3>
+            <div class="muted">tap ≤ 6 hours ago · 7 heats</div>
+          </div>
+          <div class="panel-body tight">
+            <table class="tbl">
+              <thead><tr>
+                <th class="mono">Heat no.</th>
+                <th>Furnace</th>
+                <th>Grade</th>
+                <th>Tap</th>
+                <th>Weight</th>
+                <th>Chem</th>
+                <th>Energy</th>
+              </tr></thead>
+              <tbody>
+                ${MOCK.heats.slice(0,7).map(h => `
+                  <tr onclick="go('/heats/${h.no}')">
+                    <td class="mono">${h.no}</td>
+                    <td>${h.furnace}</td>
+                    <td>${h.grade}</td>
+                    <td class="mono">${h.tap}</td>
+                    <td class="mono">${h.weight.toFixed(2)} MT</td>
+                    <td>${chemPill(h.chem)}</td>
+                    <td class="mono">${h.energy.toFixed(1)} kWh/MT</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Alerts</h3>
+            <div class="muted">last 2h</div>
+          </div>
+          <div class="panel-body tight">
+            <div class="alert-row">
+              <div class="at">21:14</div>
+              <div class="bd"><b>HT-SRK-20260422-009</b> · sulphur <b>0.047%</b> (spec max 0.045). QA review required before tap.
+                <div style="color:var(--ink-3); margin-top:3px; font-size:11px">IF-02 · Rajesh K. · pre-tap S2</div></div>
+              <div class="action" onclick="go('/heats/HT-SRK-20260422-009')">Review →</div>
+            </div>
+            <div class="alert-row" style="border-left-color:var(--warn); background:#FDF7EA">
+              <div class="at">20:12</div>
+              <div class="bd"><b>Rolling Mill M2</b> · 12 mm line · cobble, cleared in 8 min.
+                <div style="color:var(--ink-3); margin-top:3px; font-size:11px">Downtime impact: 1.8 MT</div></div>
+              <div class="action">Detail →</div>
+            </div>
+            <div class="alert-row" style="border-left-color:var(--ok); background:#F2F7F2">
+              <div class="at">19:15</div>
+              <div class="bd"><b>MTC-SRK-2026-04871</b> signed &amp; dispatched.
+                <div style="color:var(--ink-3); margin-top:3px; font-size:11px">Sree Constructions · 2.10 MT · 12 mm Fe500D</div></div>
+              <div class="action" onclick="go('/mtc/MTC-SRK-2026-04871')">View →</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Sulphur trend · last 20 heats</h3>
+            <div class="muted">spec max 0.045%</div>
+          </div>
+          <div class="panel-body">
+            <div class="bars">
+              ${MOCK.sulphurTrend.map(v => {
+                const warn = v > 0.045;
+                const h = Math.round((v / 0.05) * 100);
+                return `<div class="b ${warn?'warn':''}" style="height:${h}%" title="${v.toFixed(3)}%"></div>`;
+              }).join('')}
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:8px; font-family:IBM Plex Mono, monospace; font-size:10px; color:var(--ink-3)">
+              <div>20 heats ago</div>
+              <div style="color:var(--warn)">▲ latest: 0.047%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Group roll-up</h3><div class="muted">all plants</div></div>
+          <div class="panel-body" style="padding: 0">
+            <table class="tbl" style="font-size:11.5px">
+              <thead><tr><th>Plant</th><th>MTD (MT)</th><th>Yield</th><th>kWh/MT</th></tr></thead>
+              <tbody>
+                <tr><td><b>Srikalahasti</b></td><td class="mono">18,472</td><td class="mono">91.4%</td><td class="mono">685.9</td></tr>
+                <tr><td><b>Puducherry</b></td><td class="mono">14,210</td><td class="mono">90.8%</td><td class="mono">694.3</td></tr>
+                <tr style="background:#FBF9F4"><td><b>Group</b></td><td class="mono"><b>32,682</b></td><td class="mono"><b>91.1%</b></td><td class="mono"><b>689.5</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function liveHeat(no, fur, grade, stage, pct, note) {
+  return `
+    <div style="padding:10px 2px; border-bottom:1px solid var(--rule-2); display:grid; grid-template-columns: 1fr auto; gap:8px; align-items:center">
+      <div>
+        <div style="font-family:IBM Plex Mono, monospace; font-size:11px; color:var(--ink); font-weight:500">${no}</div>
+        <div style="font-size:11px; color:var(--ink-3); margin-top:2px">${fur} · ${grade} · <span style="color:var(--accent)">${stage}</span> · ${note}</div>
+        <div style="height:5px; background:var(--rule-2); border-radius:3px; margin-top:8px; overflow:hidden">
+          <div style="height:100%; width:${pct}%; background:linear-gradient(90deg, var(--accent-2), var(--accent))"></div>
+        </div>
+      </div>
+      <div style="font-family:IBM Plex Mono, monospace; font-size:11px; color:var(--ink-3)">${pct}%</div>
+    </div>
+  `;
+}
+
+function chemPill(state) {
+  if (state === 'ok') return `<span class="pill ok"><span class="dot"></span>OK</span>`;
+  if (state === 'warn') return `<span class="pill warn"><span class="dot"></span>WARN</span>`;
+  if (state === 'out_of_spec') return `<span class="pill err"><span class="dot"></span>OUT OF SPEC</span>`;
+  return `<span class="pill mute">—</span>`;
+}
+
+function renderHeats() {
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Heat log · ${MOCK.date}</div>
+      <h1>Heats</h1>
+      <div class="lede">Every heat tapped in the last 24 hours at Srikalahasti. Click a row to see full genealogy, chemistry, and energy attribution.</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Last 24 hours</h3>
+        <div class="muted">${MOCK.heats.length} heats · 1 on hold</div>
+      </div>
+      <div class="panel-body tight">
+        <table class="tbl">
+          <thead><tr>
+            <th class="mono">Heat no.</th>
+            <th>Furnace</th>
+            <th>Grade</th>
+            <th>Tap</th>
+            <th>Weight</th>
+            <th>Chem</th>
+            <th>Bundles</th>
+            <th>kWh/MT</th>
+            <th>Status</th>
+          </tr></thead>
+          <tbody>
+            ${MOCK.heats.map(h => `
+              <tr onclick="go('/heats/${h.no}')">
+                <td class="mono"><b>${h.no}</b></td>
+                <td>${h.furnace}</td>
+                <td>${h.grade}</td>
+                <td class="mono">${h.tap}</td>
+                <td class="mono">${h.weight.toFixed(2)} MT</td>
+                <td>${chemPill(h.chem)}</td>
+                <td class="mono">${h.bundles}</td>
+                <td class="mono">${h.energy.toFixed(1)}</td>
+                <td>${h.status === 'on_hold' ? '<span class="pill err"><span class="dot"></span>ON HOLD</span>' : '<span class="pill ok"><span class="dot"></span>OK</span>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderHeatDetail(heatNo) {
+  // Only HT-007 has deep data; others show a stub
+  if (heatNo !== 'HT-SRK-20260422-007') {
+    return `
+      <div class="page-head">
+        <div class="eyebrow">Heat · ${heatNo}</div>
+        <h1>${heatNo}</h1>
+        <div class="lede">Full detail panel. In the demo, only <b>HT-SRK-20260422-007</b> has a complete mock dataset — <a onclick="go('/heats/HT-SRK-20260422-007')" style="color:var(--accent); cursor:pointer; border-bottom:1px dashed var(--accent)">open that one</a> to see the genealogy, chemistry, and energy attribution screens.</div>
+      </div>
+    `;
+  }
+
+  const h = MOCK.heat007;
+  const ce = calcCE(h.chem.samples[2].values);
+
+  return `
+    <div class="heat-hero">
+      <div>
+        <div class="no">Heat · Induction Furnace</div>
+        <div class="ttl">${h.no} &nbsp; <span class="grade">${h.grade}</span></div>
+        <div class="row">
+          <div class="kv"><div class="k">Tapped</div><div class="v">${h.tapped.split('·')[1].trim()}</div></div>
+          <div class="kv"><div class="k">Furnace</div><div class="v">${h.furnace}</div></div>
+          <div class="kv"><div class="k">Operator</div><div class="v">${h.operator}</div></div>
+          <div class="kv"><div class="k">Tap weight</div><div class="v">${h.tap_weight} MT</div></div>
+          <div class="kv"><div class="k">Tap temp</div><div class="v">${h.tap_temp} °C</div></div>
+          <div class="kv"><div class="k">T-to-T</div><div class="v">${h.tap_to_tap} min</div></div>
+          <div class="kv"><div class="k">kWh/MT</div><div class="v">${h.energy_per_mt}</div></div>
+          <div class="kv"><div class="k">CE</div><div class="v">${ce.toFixed(3)}</div></div>
+        </div>
+      </div>
+      <div class="badge-col">
+        <div class="big-status">✓ Ready for dispatch</div>
+        <div style="color:var(--ink-3); font-size:12px; margin-top:4px">12 bundles · 4 MTCs issued</div>
+        <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end">
+          <button class="btn-line" onclick="go('/mtc/MTC-SRK-2026-04871')">View MTC</button>
+          <button class="btn-line accent">Export Excel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-2">
+      <div>
+        <div class="panel">
+          <div class="panel-head"><h3>Chemistry · 3 samples (OES)</h3><div class="muted">Bruker Q4 · sn 18-4412</div></div>
+          <div class="panel-body">
+            ${renderChemGrid(h)}
+            <div style="font-size:11.5px; color:var(--ink-3); margin-top:10px; line-height:1.5">
+              All elements within <b>Fe500D (IS 1786)</b> spec. Sulphur ran on the high side at sample S2 but corrected by tap.
+              Ferro-manganese addition (48 kg) lifted Mn from 0.712 → 0.764.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Downstream genealogy</h3><div class="muted">13 billets · 58 bars · 12 bundles</div></div>
+          <div class="panel-body tight">
+            <div class="tree">
+              <div class="node"><span class="tg heat">HEAT</span>&nbsp;${h.no} <span class="meta">&nbsp;9.82 MT · Rajesh K.</span></div>
+              <div class="node"><span class="indent">├──</span> <span class="tg">BILLET</span>&nbsp;BL-SRK-20260422-031 <span class="meta">125×125×6000 · 720 kg</span></div>
+              <div class="node"><span class="indent">│&nbsp;&nbsp; └──</span> <span class="tg">BAR</span>&nbsp;BR-SRK-20260422-091 <span class="meta">12 mm · 1,847 m</span></div>
+              <div class="node"><span class="indent">│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; └──</span> <span class="tg">BUNDLE</span>&nbsp;BN-SRK-20260422-0410 <span class="meta">→ Sree Constructions</span></div>
+              <div class="node"><span class="indent">├──</span> <span class="tg">BILLET</span>&nbsp;BL-SRK-20260422-032 <span class="meta">125×125×6000 · 721 kg</span></div>
+              <div class="node"><span class="indent">│&nbsp;&nbsp; └──</span> <span class="tg">BAR</span>&nbsp;BR-SRK-20260422-092 <span class="meta">12 mm · 1,851 m</span></div>
+              <div class="node"><span class="indent">│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; └──</span> <span class="tg">BUNDLE</span>&nbsp;BN-SRK-20260422-0411 <span class="meta">→ Sree Constructions</span></div>
+              <div class="node"><span class="indent">├──</span> <span class="tg">BILLET</span>&nbsp;BL-SRK-20260422-033 <span class="meta">125×125×6000 · 718 kg</span></div>
+              <div class="node"><span class="indent">│&nbsp;&nbsp; └──</span> <span class="tg">BAR</span>&nbsp;BR-SRK-20260422-093 <span class="meta">12 mm · 1,847 m</span></div>
+              <div class="node"><span class="indent">│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; └──</span> <span class="tg">BUNDLE</span>&nbsp;BN-SRK-20260422-0412 <span class="meta">→ Sree Constructions · <a onclick="go('/mtc/MTC-SRK-2026-04871')" style="color:var(--accent); cursor:pointer">MTC ↗</a></span></div>
+              <div class="node"><span class="indent">└──</span> <span class="tg">BILLET</span>&nbsp;BL-SRK-20260422-034 <span class="meta">125×125×6000 · 722 kg → BR-094 → BN-0413 · Ramesh Associates</span></div>
+              <div class="node" style="color:var(--ink-3); margin-top:6px">+ 9 more billets · 9 more bundles</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Charge mix</h3></div>
+          <div class="panel-body tight">
+            <table class="tbl">
+              <thead><tr><th>Material</th><th>Lot</th><th>Weight</th><th>% of charge</th></tr></thead>
+              <tbody>
+                ${h.charges.map(c => `
+                  <tr>
+                    <td>${c.mat}</td>
+                    <td class="mono">${c.lot}</td>
+                    <td class="mono">${c.kg.toLocaleString()} kg</td>
+                    <td class="mono">${c.pct}%</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-head"><h3>Energy attribution</h3></div>
+          <div class="panel-body">
+            <div class="e-strip">
+              <div class="e-box">
+                <div class="lbl">IF ELECTRICAL</div>
+                <div class="val">6,742<span class="u">kWh</span></div>
+                <div class="sub">685.5 kWh/MT</div>
+              </div>
+              <div class="e-box">
+                <div class="lbl">RHF · FURNACE OIL</div>
+                <div class="val">284<span class="u">L</span></div>
+                <div class="sub">biomass displaced 224 L</div>
+              </div>
+              <div class="e-box">
+                <div class="lbl">ROLLING MILL</div>
+                <div class="val">419<span class="u">kWh</span></div>
+                <div class="sub">68.4 kWh/MT</div>
+              </div>
+            </div>
+            <div style="font-size:11.5px; color:var(--ink-3); margin-top:12px; line-height:1.55">
+              <b style="color:var(--ink)">Scope 1 + 2 equivalent:</b> 1,894 kg CO₂e/MT. CBAM-ready.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Event timeline</h3></div>
+          <div class="panel-body">
+            <div class="tl">
+              ${h.events.map(ev => `
+                <div class="ev ${ev.ok?'ok':''}">
+                  <div class="t">${ev.t}</div>
+                  <div class="x">${ev.x}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Bundles from this heat</h3><div class="muted">12 total · 4 MTCs</div></div>
+          <div class="panel-body tight">
+            <table class="tbl" style="font-size:11.5px">
+              <thead><tr><th>Bundle</th><th>Dia</th><th>Wt</th><th>MTC</th></tr></thead>
+              <tbody>
+                ${h.bundles.map(b => `
+                  <tr onclick="go('/mtc/${b.mtc}')">
+                    <td class="mono">${b.no}</td>
+                    <td class="mono">${b.dia} mm</td>
+                    <td class="mono">${(b.weight/1000).toFixed(2)} MT</td>
+                    <td class="mono" style="color:var(--accent)">${b.mtc}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderChemGrid(h) {
+  const els = h.chem.elements;
+  const spec = h.chem.spec;
+
+  const header = `<div class="hd lbl">Sample</div>` + els.map(e => `<div class="hd">${e}</div>`).join('');
+
+  const rows = h.chem.samples.map(s => {
+    const cells = els.map(el => {
+      const v = s.values[el];
+      const [lo, hi] = spec[el];
+      const warn = v > hi * 0.95 || v < lo;
+      const fail = v > hi || v < lo;
+      const cls = fail ? 'cell-warn' : (warn ? 'cell-warn' : 'cell-ok');
+      return `<div class="${cls}">${v.toFixed(3)}</div>`;
+    }).join('');
+    return `<div class="lbl">${s.no} · ${s.at}</div>` + cells;
+  }).join('');
+
+  const specRow = `<div class="lbl" style="color:var(--ink-3)">Spec</div>` +
+    els.map(el => `<div style="color:var(--ink-3); font-size:9.5px">${spec[el][0]}–${spec[el][1]}</div>`).join('');
+
+  return `<div class="chem">${header}${rows}${specRow}</div>`;
+}
+
+function calcCE(v) {
+  // Simplified CE = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15
+  return v.C + v.Mn/6 + (v.Cr)/5 + (v.Ni + v.Cu)/15;
+}
+
+function renderChemistry() {
+  const vals = MOCK.sulphurTrend;
+  const outliers = vals.filter(v => v > 0.045).length;
+
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Chemistry tracker · Spectrometer feed</div>
+      <h1>Chemistry <em>live</em></h1>
+      <div class="lede">Real-time chemistry from the OES on lab PC (Bruker Q4). Every reading auto-tagged to a heat, spec-checked, and archived. Alerts fire within 60 seconds of burn.</div>
+    </div>
+
+    <div class="grid-4">
+      <div class="tile">
+        <div class="lbl">Readings today</div>
+        <div class="val">31</div>
+        <div class="sub">auto-attached to 10 heats</div>
+      </div>
+      <div class="tile">
+        <div class="lbl">Out of spec</div>
+        <div class="val" style="color:var(--err)">1</div>
+        <div class="sub">HT-009 · S = 0.047%</div>
+      </div>
+      <div class="tile">
+        <div class="lbl">Time to alert (p95)</div>
+        <div class="val">42<span class="unit">sec</span></div>
+        <div class="sub">target &lt; 60 s</div>
+      </div>
+      <div class="tile">
+        <div class="lbl">Re-keyed</div>
+        <div class="val">0</div>
+        <div class="sub">zero manual entry</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Active alert</h3></div>
+      <div class="panel-body tight">
+        <div class="alert-row">
+          <div class="at">21:14</div>
+          <div class="bd">
+            <b>HT-SRK-20260422-009</b> · IF-02 · Fe500D<br>
+            Sample <b>S2</b> · Sulphur <b>0.047%</b> (spec max 0.045%)<br>
+            <div style="color:var(--ink-3); margin-top:4px; font-size:11px">
+              Trigger: <b>element-threshold</b> &nbsp;·&nbsp; Notified: QA Head (WhatsApp, SMS) &nbsp;·&nbsp; Operator: Rajesh K. — hold before tap.
+            </div>
+          </div>
+          <div class="action" onclick="go('/heats/HT-SRK-20260422-009')">Review →</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Sulphur trend · last 20 heats</h3><div class="muted">spec max 0.045%</div></div>
+        <div class="panel-body">
+          <div class="bars" style="height:110px">
+            ${vals.map(v => {
+              const warn = v > 0.045;
+              const h = Math.round((v / 0.05) * 100);
+              return `<div class="b ${warn?'warn':''}" style="height:${h}%" title="${v.toFixed(3)}%"></div>`;
+            }).join('')}
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:8px; font-family:IBM Plex Mono, monospace; font-size:10.5px; color:var(--ink-3)">
+            <div>20 heats ago</div>
+            <div style="color:var(--warn)">▲ latest: 0.047%</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Coverage</h3></div>
+        <div class="panel-body">
+          <div style="display:grid; grid-template-columns: 1fr auto; gap:8px; font-size:12px; line-height:1.8">
+            <div>Heats with chemistry attached</div><div class="mono" style="font-family:IBM Plex Mono, monospace"><b>10 / 10</b></div>
+            <div>Chemistry median latency</div><div class="mono" style="font-family:IBM Plex Mono, monospace">38 sec</div>
+            <div>Raw files archived</div><div class="mono" style="font-family:IBM Plex Mono, monospace">31 CSV / S3</div>
+            <div>Instrument health</div><div class="mono" style="font-family:IBM Plex Mono, monospace; color:var(--ok)">OK</div>
+            <div>Outliers this shift</div><div class="mono" style="font-family:IBM Plex Mono, monospace; color:var(--err)">1</div>
+            <div>Shift-on-shift drift (Cr)</div><div class="mono" style="font-family:IBM Plex Mono, monospace">+0.02 pp</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderQuality() {
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Quality · Mechanical tests &amp; MTC</div>
+      <h1>Quality &amp; <em>MTC</em></h1>
+      <div class="lede">Every bundle gets tensile, bend, rebend, elongation — tied to the heat, chemistry, and customer. MTC generated and digitally signed in under 30 seconds.</div>
+    </div>
+
+    <div class="grid-4">
+      <div class="tile"><div class="lbl">MTCs today</div><div class="val">47</div><div class="sub"><span class="delta up">▲ 4</span> vs yesterday</div></div>
+      <div class="tile"><div class="lbl">Avg generation time</div><div class="val">24<span class="unit">sec</span></div><div class="sub">from test-complete to signed PDF</div></div>
+      <div class="tile"><div class="lbl">QR verified by customers</div><div class="val">11</div><div class="sub">this week · verify.jazzu.steel</div></div>
+      <div class="tile"><div class="lbl">Reject rate</div><div class="val">0.38<span class="unit">%</span></div><div class="sub"><span class="delta up">▼ 0.14%</span> vs Q4</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Recent MTCs</h3><div class="muted">auto-signed · ready for dispatch</div></div>
+      <div class="panel-body tight">
+        <table class="tbl">
+          <thead><tr><th class="mono">MTC</th><th>Bundle</th><th>Grade</th><th>Dia</th><th>Weight</th><th>Customer</th><th>Status</th></tr></thead>
+          <tbody>
+            ${MOCK.mtcs.map(m => `
+              <tr onclick="go('/mtc/${m.no}')">
+                <td class="mono"><b>${m.no}</b></td>
+                <td class="mono">${m.bundle}</td>
+                <td>${m.grade}</td>
+                <td class="mono">${m.dia} mm</td>
+                <td class="mono">${m.wt.toFixed(3)} MT</td>
+                <td>${m.cust}</td>
+                <td><span class="pill ok"><span class="dot"></span>SIGNED</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderMTC(mtcNo) {
+  // Only the feature MTC has full data
+  if (mtcNo !== 'MTC-SRK-2026-04871') {
+    return `
+      <div class="page-head">
+        <div class="eyebrow">Mill Test Certificate</div>
+        <h1>${mtcNo}</h1>
+        <div class="lede">Full-layout preview. In the demo, only <b>MTC-SRK-2026-04871</b> is rendered — <a onclick="go('/mtc/MTC-SRK-2026-04871')" style="color:var(--accent); cursor:pointer; border-bottom:1px dashed var(--accent)">open that one</a>.</div>
+      </div>
+    `;
+  }
+
+  const m = MOCK.mtc;
+  return `
+    <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between">
+      <div>
+        <div class="eyebrow">Mill Test Certificate · IS 1786 : 2008</div>
+        <h1>${m.no}</h1>
+        <div class="lede">Auto-generated from heat ${m.heat} · bundle ${m.bundle} · signed by ${m.signed_by}, ${m.signed_at}.</div>
+      </div>
+      <div style="display:flex; gap:8px">
+        <button class="btn-line">Download PDF</button>
+        <button class="btn-line accent">Email to customer</button>
+      </div>
+    </div>
+
+    <div class="mtc-wrap">
+      <div class="mtc-paper">
+        <div class="mtc-head">
+          <div>
+            <div class="co">PULKIT METALS PRIVATE LIMITED</div>
+            <div class="co-sub">
+              Srikalahasti Works · No.303 A/B, Industrial Estate, Merlapakka Village, Yerpedu Mandal, Sri Kalahasthi, Chittoor, AP 517619<br>
+              BIS CM/L — 7654321 &nbsp; · &nbsp; GSTIN 37XXXXXX &nbsp; · &nbsp; IS 1786 : 2008 licensee
+            </div>
+          </div>
+          <div class="mtc-title">
+            <div class="ttl">Mill Test Certificate</div>
+            <div class="no">${m.no}</div>
+          </div>
+        </div>
+
+        <div class="mtc-meta">
+          <div><div class="k">Customer</div><div class="v">${m.customer}</div></div>
+          <div><div class="k">PO No.</div><div class="v">${m.customer_po}</div></div>
+          <div><div class="k">Challan</div><div class="v">${m.challan}</div></div>
+          <div><div class="k">Issue date</div><div class="v">22 Apr 2026</div></div>
+          <div><div class="k">Grade</div><div class="v">${m.grade}</div></div>
+          <div><div class="k">Size</div><div class="v">${m.dia} mm &nbsp; · &nbsp; ${m.length} m</div></div>
+          <div><div class="k">Heat no.</div><div class="v">${m.heat}</div></div>
+          <div><div class="k">Bundle no.</div><div class="v">${m.bundle}</div></div>
+        </div>
+
+        <h4>Chemical composition · % by mass</h4>
+        <table>
+          <thead><tr><th>Element</th><th>Value</th><th>IS 1786 spec</th><th>Result</th></tr></thead>
+          <tbody>
+            ${m.chemistry.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td style="color:var(--ok)">${r[3]}</td></tr>`).join('')}
+          </tbody>
+        </table>
+
+        <h4>Mechanical &amp; physical properties</h4>
+        <table>
+          <thead><tr><th>Property</th><th>Result</th><th>Spec (IS 1786 Fe 500 D)</th><th>Verdict</th></tr></thead>
+          <tbody>
+            ${m.mechanical.map(r => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td style="color:var(--ok)">${r[3]}</td></tr>`).join('')}
+          </tbody>
+        </table>
+
+        <div class="mtc-foot">
+          <div>
+            <div style="font-size:9px; color:var(--ink-3); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:10px; font-family:IBM Plex Mono, monospace">Tested by</div>
+            <div style="font-weight:600">${m.tested_by}</div>
+            <div style="color:var(--ink-3)">Lab technician</div>
+          </div>
+          <div>
+            <div style="font-size:9px; color:var(--ink-3); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:8px; font-family:IBM Plex Mono, monospace">Authorised by</div>
+            <div class="sig">${m.signed_by}</div>
+            <div class="sig-name">${m.signed_by}</div>
+            <div class="sig-ttl">${m.signed_title}</div>
+            <div style="font-size:9.5px; color:var(--ink-3); margin-top:3px">Signed ${m.signed_at}</div>
+          </div>
+          <div>
+            <svg class="qr" width="80" height="80" viewBox="0 0 21 21" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+              <rect width="21" height="21" fill="#fff"/>
+              <!-- Three finder patterns (top-left, top-right, bottom-left) -->
+              <g fill="#111">
+                <!-- TL finder -->
+                <rect x="0" y="0" width="7" height="1"/><rect x="0" y="6" width="7" height="1"/>
+                <rect x="0" y="0" width="1" height="7"/><rect x="6" y="0" width="1" height="7"/>
+                <rect x="2" y="2" width="3" height="3"/>
+                <!-- TR finder -->
+                <rect x="14" y="0" width="7" height="1"/><rect x="14" y="6" width="7" height="1"/>
+                <rect x="14" y="0" width="1" height="7"/><rect x="20" y="0" width="1" height="7"/>
+                <rect x="16" y="2" width="3" height="3"/>
+                <!-- BL finder -->
+                <rect x="0" y="14" width="7" height="1"/><rect x="0" y="20" width="7" height="1"/>
+                <rect x="0" y="14" width="1" height="7"/><rect x="6" y="14" width="1" height="7"/>
+                <rect x="2" y="16" width="3" height="3"/>
+                <!-- Timing patterns -->
+                <rect x="8" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/>
+                <rect x="6" y="8" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/>
+                <!-- Data / noise (deterministic pattern that looks QR-like) -->
+                <rect x="8" y="0" width="1" height="1"/><rect x="10" y="0" width="1" height="1"/><rect x="12" y="0" width="1" height="1"/>
+                <rect x="9" y="2" width="1" height="1"/><rect x="11" y="2" width="1" height="1"/>
+                <rect x="8" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/>
+                <rect x="10" y="4" width="1" height="1"/>
+                <rect x="8" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="13" y="8" width="1" height="1"/><rect x="15" y="8" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="20" y="8" width="1" height="1"/>
+                <rect x="9" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="14" y="9" width="1" height="1"/><rect x="16" y="9" width="1" height="1"/><rect x="18" y="9" width="1" height="1"/>
+                <rect x="8" y="10" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="13" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/>
+                <rect x="10" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="14" y="11" width="1" height="1"/><rect x="15" y="11" width="1" height="1"/><rect x="20" y="11" width="1" height="1"/>
+                <rect x="9" y="12" width="1" height="1"/><rect x="13" y="12" width="1" height="1"/><rect x="16" y="12" width="1" height="1"/><rect x="18" y="12" width="1" height="1"/>
+                <rect x="8" y="14" width="1" height="1"/><rect x="11" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="17" y="14" width="1" height="1"/><rect x="20" y="14" width="1" height="1"/>
+                <rect x="10" y="15" width="1" height="1"/><rect x="12" y="15" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="18" y="15" width="1" height="1"/>
+                <rect x="9" y="16" width="1" height="1"/><rect x="11" y="16" width="1" height="1"/><rect x="13" y="16" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/><rect x="19" y="16" width="1" height="1"/>
+                <rect x="8" y="17" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="17" y="17" width="1" height="1"/><rect x="20" y="17" width="1" height="1"/>
+                <rect x="10" y="18" width="1" height="1"/><rect x="12" y="18" width="1" height="1"/><rect x="15" y="18" width="1" height="1"/><rect x="18" y="18" width="1" height="1"/>
+                <rect x="9" y="19" width="1" height="1"/><rect x="13" y="19" width="1" height="1"/><rect x="16" y="19" width="1" height="1"/><rect x="19" y="19" width="1" height="1"/>
+                <rect x="11" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="17" y="20" width="1" height="1"/><rect x="20" y="20" width="1" height="1"/>
+                <rect x="8" y="15" width="1" height="1"/><rect x="8" y="13" width="1" height="1"/><rect x="9" y="14" width="1" height="1"/>
+              </g>
+            </svg>
+            <div class="qr-lbl">verify.jazzu.steel/m/${m.no.slice(-5)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mtc-side">
+        <div class="side-block">
+          <div class="sb-lbl">Generation</div>
+          <div class="sb-val"><em>24 sec</em></div>
+          <div class="sb-sub">from test-complete to signed PDF</div>
+        </div>
+        <div class="side-block">
+          <div class="sb-lbl">Data sources</div>
+          <div style="font-size:11.5px; line-height:1.7; font-family:IBM Plex Mono, monospace">
+            Chemistry &nbsp;← <span style="color:var(--accent)">OES / M2</span><br>
+            Mechanical ← lab tablet<br>
+            Heat + bundle ← MES genealogy<br>
+            Signature ← eMudhra PKCS#7
+          </div>
+        </div>
+        <div class="side-block">
+          <div class="sb-lbl">Trust</div>
+          <div style="font-size:11.5px; color:var(--ink-2); line-height:1.55">
+            Digitally signed. QR on certificate links to public verification portal showing the same fields — tamper-evident.
+          </div>
+        </div>
+        <div class="side-block" style="background:var(--accent-soft); border-color:#E9C4A8">
+          <div class="sb-lbl" style="color:var(--accent)">Manual process · before</div>
+          <div style="font-size:11.5px; color:var(--ink); line-height:1.6; margin-top:4px">
+            <b>20–30 min</b> typing per MTC · errors common · no searchable archive · no customer-side verification.
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderEnergy() {
+  const vals = MOCK.energyTrend;
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Energy &amp; biomass</div>
+      <h1>Energy &amp; <em>biomass</em> per tonne</h1>
+      <div class="lede">Furnace kWh, reheating oil, and biomass gasifier input attributed to each heat and grade. UNDP / GEF reporting auto-generated monthly. CBAM per-tonne figures ready for EU-bound shipments.</div>
+    </div>
+
+    <div class="grid-4">
+      <div class="tile"><div class="lbl">Induction furnace</div><div class="val">685.9<span class="unit">kWh/MT</span></div><div class="sub">shift B · benchmark 672</div></div>
+      <div class="tile"><div class="lbl">Reheating furnace</div><div class="val">284<span class="unit">L oil</span></div><div class="sub">+ 3.2 MT biomass</div></div>
+      <div class="tile"><div class="lbl">Rolling mill</div><div class="val">68.4<span class="unit">kWh/MT</span></div><div class="sub">yield 97.7%</div></div>
+      <div class="tile"><div class="lbl">CO₂ equivalent</div><div class="val">1,894<span class="unit">kg/MT</span></div><div class="sub">scope 1+2 · CBAM-ready</div></div>
+    </div>
+
+    <div class="col-2">
+      <div class="panel">
+        <div class="panel-head"><h3>IF energy per MT · last 20 heats</h3><div class="muted">benchmark 672 kWh/MT</div></div>
+        <div class="panel-body">
+          <div class="bars" style="height:110px">
+            ${vals.map(v => {
+              const over = v > 690;
+              const h = Math.round(((v - 670) / 30) * 100);
+              return `<div class="b ${over?'warn':''}" style="height:${Math.max(h,10)}%"></div>`;
+            }).join('')}
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:8px; font-family:IBM Plex Mono, monospace; font-size:10.5px; color:var(--ink-3)">
+            <div>20 heats ago</div>
+            <div>latest: 685.5 kWh/MT</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Biomass displacement</h3><div class="muted">UNDP / GEF</div></div>
+        <div class="panel-body">
+          <div style="display:grid; grid-template-columns:1fr auto; gap:10px; font-size:12.5px; line-height:1.9">
+            <div>Biomass consumed today</div><div class="mono" style="font-family:IBM Plex Mono, monospace"><b>3.2 MT</b></div>
+            <div>Furnace oil displaced</div><div class="mono" style="font-family:IBM Plex Mono, monospace"><b>2,240 L</b></div>
+            <div>CO₂ avoided today</div><div class="mono" style="font-family:IBM Plex Mono, monospace"><b>6.8 MT</b></div>
+            <div>MTD cumulative CO₂ avoided</div><div class="mono" style="font-family:IBM Plex Mono, monospace"><b>148 MT</b></div>
+            <div style="color:var(--ink-3)">Monthly UNDP report</div><div style="color:var(--accent); font-family:IBM Plex Mono, monospace">auto-generated ↗</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderLookup() {
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Trace · Customer complaint workflow</div>
+      <h1>Bundle <em>lookup</em></h1>
+      <div class="lede">Paste any bundle number to trace it back through rolling, casting, heat, chemistry, and charge mix — in under 3 seconds. This is the complaint-resolution flow.</div>
+    </div>
+
+    <div class="lookup-box">
+      <div class="lbl">Bundle number</div>
+      <div class="input-row">
+        <input id="bundleInput" placeholder="BN-SRK-YYYYMMDD-XXXX" autocomplete="off">
+        <button onclick="lookupBundle()">Trace</button>
+      </div>
+      <div class="lookup-hint">
+        Try: <a onclick="document.getElementById('bundleInput').value='BN-SRK-20260422-0412'; lookupBundle()">BN-SRK-20260422-0412</a>
+        &nbsp;·&nbsp; <a onclick="document.getElementById('bundleInput').value='BN-SRK-20260422-0410'; lookupBundle()">BN-SRK-20260422-0410</a>
+      </div>
+    </div>
+
+    <div id="lookupResult"></div>
+  `;
+}
+
+function lookupBundle() {
+  const v = (document.getElementById('bundleInput').value || '').trim().toUpperCase();
+  const box = document.getElementById('lookupResult');
+  if (!v) { box.innerHTML = ''; return; }
+
+  // Find in heat007 bundles
+  const b = MOCK.heat007.bundles.find(x => x.no === v);
+  if (!b) {
+    box.innerHTML = `
+      <div class="panel">
+        <div class="panel-body" style="padding:40px; text-align:center; color:var(--ink-3)">
+          No match for <b style="color:var(--ink)">${v}</b>. Try the suggested numbers above.
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const h = MOCK.heat007;
+  box.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Trace result · <span style="font-family:IBM Plex Mono, monospace; color:var(--accent)">${b.no}</span></h3>
+        <div class="muted">resolved in 0.14s</div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tree">
+          <div class="node"><span class="tg">BUNDLE</span>&nbsp;${b.no} <span class="meta">${b.dia} mm · ${b.grade} · ${(b.weight/1000).toFixed(2)} MT</span></div>
+          <div class="node"><span class="indent">↑</span> <span class="tg">MTC</span>&nbsp;<a onclick="go('/mtc/${b.mtc}')" style="color:var(--accent); cursor:pointer">${b.mtc}</a> <span class="meta">→ ${b.to}</span></div>
+          <div class="node"><span class="indent">↑</span> <span class="tg">BAR</span>&nbsp;BR-SRK-20260422-093 <span class="meta">12 mm · 1,847 m</span></div>
+          <div class="node"><span class="indent">↑</span> <span class="tg">BILLET</span>&nbsp;BL-SRK-20260422-033 <span class="meta">125×125×6000 · 718 kg · cast 14:41</span></div>
+          <div class="node"><span class="indent">↑</span> <span class="tg heat">HEAT</span>&nbsp;<a onclick="go('/heats/${h.no}')" style="color:var(--accent); cursor:pointer">${h.no}</a> <span class="meta">Fe500D · IF-02 · Rajesh K. · tapped 14:32:18</span></div>
+          <div class="node"><span class="indent">↑</span> <span class="tg">CHARGE</span>&nbsp;DRI-SRK-0422-07 <span class="meta">7.5 MT sponge iron (Fe 88.4%) · + 1.8 MT HMS-1 scrap</span></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:14px">
+          <div class="e-box">
+            <div class="lbl">CHEMISTRY</div>
+            <div style="font-family:IBM Plex Mono, monospace; font-size:11px; margin-top:4px; line-height:1.6">
+              C 0.228 &nbsp; Mn 0.758<br>S 0.042 &nbsp; P 0.038
+            </div>
+          </div>
+          <div class="e-box">
+            <div class="lbl">MECHANICAL</div>
+            <div style="font-family:IBM Plex Mono, monospace; font-size:11px; margin-top:4px; line-height:1.6">
+              YS 527 MPa<br>UTS 614 MPa · El 18.4%
+            </div>
+          </div>
+          <div class="e-box">
+            <div class="lbl">ENERGY (HEAT)</div>
+            <div style="font-family:IBM Plex Mono, monospace; font-size:11px; margin-top:4px; line-height:1.6">
+              IF · 685.5 kWh/MT<br>CO₂e · 1,894 kg/MT
+            </div>
+          </div>
+          <div class="e-box" style="background:var(--ok-soft)">
+            <div class="lbl" style="color:var(--ok)">VERDICT</div>
+            <div style="font-family:Fraunces, serif; font-size:18px; font-style:italic; color:var(--ok); margin-top:4px">Within spec</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:16px">
+          <button class="btn-line" onclick="go('/heats/${h.no}')">Open heat detail</button>
+          <button class="btn-line accent" onclick="go('/mtc/${b.mtc}')">Open MTC</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================
+   HELPERS
+   ========================================= */
+function togglePlant() {
+  const cur = document.getElementById('plantName').textContent.trim();
+  const next = cur === 'Srikalahasti' ? 'Puducherry' : 'Srikalahasti';
+  document.getElementById('plantName').textContent = next;
+  toast(`Switched plant → ${next}`);
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// Live clock
+(function clock() {
+  const el = document.getElementById('clock');
+  if (!el) return;
+  // Just tick minute on a mock basis (no real time, keep the demo date)
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1.7
+# Build from the repo root:
+#   docker build -f infra/docker/Dockerfile.worker -t jazzu/worker .
+#
+# Debian-slim because Puppeteer needs Chromium. Single-stage to match
+# the api image — runs via tsx at runtime.
+
+FROM node:20.11.0-bookworm-slim
+RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+
+# Build deps + Chromium runtime deps in one layer.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 make g++ openssl ca-certificates tini \
+      chromium fonts-liberation libnss3 libatk1.0-0 libatk-bridge2.0-0 \
+      libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 \
+      libxrandr2 libgbm1 libpango-1.0-0 libasound2 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /repo
+
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json tsconfig.base.json ./
+COPY apps/api/package.json            apps/api/package.json
+COPY apps/worker/package.json         apps/worker/package.json
+COPY apps/web/package.json            apps/web/package.json
+COPY packages/db/package.json         packages/db/package.json
+COPY packages/domain/package.json     packages/domain/package.json
+COPY packages/shared/package.json     packages/shared/package.json
+COPY packages/mocks/package.json      packages/mocks/package.json
+COPY packages/mtc-render/package.json packages/mtc-render/package.json
+
+# Use the system Chromium instead of Puppeteer's bundled download.
+ENV PUPPETEER_SKIP_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
+    pnpm config set store-dir /pnpm-store && \
+    pnpm install --frozen-lockfile
+
+COPY apps/worker  ./apps/worker
+COPY packages     ./packages
+
+RUN pnpm --filter @jazzu/db exec prisma generate --schema=prisma/schema.prisma
+
+ENV NODE_ENV=production
+WORKDIR /repo/apps/worker
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["pnpm", "exec", "tsx", "src/main.ts"]

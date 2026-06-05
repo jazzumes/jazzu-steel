@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jazzu Steel — Leave-behind for Pulkit TMT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF8F4;
+    --ink: #0E0E10;
+    --ink-2: #4A4640;
+    --ink-3: #8A857C;
+    --rule: #D7D2C7;
+    --rule-2: #EDE8DE;
+    --accent: #B53F10;            /* molten / rust */
+    --accent-soft: #F4E4D6;
+    --card: #FFFFFF;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #EFEBE3;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  /* A4 page shell (screen view) */
+  .page {
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    margin: 20px auto;
+    background: var(--bg);
+    padding: 11mm 14mm 9mm;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.25), 0 6px 12px -4px rgba(0,0,0,0.1);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4.5mm;
+    overflow: hidden;
+  }
+
+  /* Subtle paper texture */
+  .page::before {
+    content: "";
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 15% 20%, rgba(181,63,16,0.04), transparent 40%),
+      radial-gradient(ellipse at 85% 80%, rgba(14,14,16,0.03), transparent 45%);
+  }
+
+  /* HEADER */
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8mm;
+    align-items: end;
+    padding-bottom: 4mm;
+    border-bottom: 0.4mm solid var(--ink);
+    position: relative;
+    z-index: 2;
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 8.5pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 3mm;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 22px; height: 1px;
+    background: var(--accent);
+  }
+
+  h1.title {
+    font-family: "Fraunces", serif;
+    font-weight: 500;
+    font-size: 38pt;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    margin: 0 0 2mm 0;
+    font-variation-settings: "opsz" 144;
+  }
+  h1.title em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 10.5pt;
+    color: var(--ink-2);
+    max-width: 130mm;
+    line-height: 1.45;
+    font-weight: 400;
+  }
+
+  .meta {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 8pt;
+    color: var(--ink-3);
+    text-align: right;
+    line-height: 1.7;
+    border-left: 0.3mm solid var(--rule);
+    padding-left: 5mm;
+    white-space: nowrap;
+  }
+  .meta b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  /* PROBLEM / context strip */
+  .context {
+    display: grid;
+    grid-template-columns: 38mm 1fr;
+    gap: 6mm;
+    align-items: start;
+    position: relative;
+    z-index: 2;
+  }
+  .context-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 8.5pt;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding-top: 1mm;
+  }
+  .context-body {
+    font-family: "Fraunces", serif;
+    font-size: 13pt;
+    line-height: 1.35;
+    color: var(--ink);
+    font-weight: 400;
+    letter-spacing: -0.005em;
+  }
+  .context-body span.hl {
+    background: linear-gradient(180deg, transparent 60%, var(--accent-soft) 60%);
+    padding: 0 2px;
+  }
+
+  /* GENEALOGY RIBBON */
+  .ribbon {
+    display: flex;
+    align-items: center;
+    gap: 2.5mm;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7.5pt;
+    letter-spacing: 0.08em;
+    color: var(--ink-2);
+    padding: 2.5mm 0;
+    border-top: 0.2mm dashed var(--rule);
+    border-bottom: 0.2mm dashed var(--rule);
+    position: relative;
+    z-index: 2;
+  }
+  .ribbon .chip {
+    background: #fff;
+    border: 0.2mm solid var(--rule);
+    padding: 1.2mm 2.5mm;
+    border-radius: 1mm;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ribbon .arrow {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* FOUR MODULES */
+  .modules {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3mm;
+    position: relative;
+    z-index: 2;
+  }
+
+  .module {
+    background: var(--card);
+    border: 0.2mm solid var(--rule);
+    padding: 3.5mm;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8mm;
+    position: relative;
+  }
+  .module .tag {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7.5pt;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .module h3 {
+    font-family: "Fraunces", serif;
+    font-weight: 500;
+    font-size: 12pt;
+    line-height: 1.1;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .module p {
+    font-size: 8.5pt;
+    line-height: 1.4;
+    color: var(--ink-2);
+    margin: 0;
+  }
+  .module .stat {
+    margin-top: auto;
+    padding-top: 2mm;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7.5pt;
+    color: var(--ink);
+    border-top: 0.2mm solid var(--rule-2);
+  }
+  .module .stat b {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* BUSINESS CASE + TIMELINE ROW */
+  .row {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 6mm;
+    position: relative;
+    z-index: 2;
+  }
+
+  .section-head {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 8.5pt;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 2.5mm 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-head::after {
+    content: "";
+    flex: 1;
+    height: 0.2mm;
+    background: var(--rule);
+  }
+
+  /* Business case */
+  .hero-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 4mm;
+    margin-bottom: 3mm;
+    flex-wrap: nowrap;
+  }
+  .hero-stat .big {
+    font-family: "Fraunces", serif;
+    font-size: 26pt;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .hero-stat .big em {
+    font-style: italic;
+    color: var(--accent);
+    font-weight: 400;
+  }
+  .hero-stat .small {
+    font-size: 8.5pt;
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+  .hero-stat .small b { color: var(--ink); font-weight: 600; }
+
+  .case-breakdown {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1mm 3mm;
+    font-size: 8.5pt;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .case-breakdown .val {
+    font-family: "IBM Plex Mono", monospace;
+    color: var(--ink);
+    text-align: right;
+    font-weight: 500;
+  }
+  .case-breakdown .total {
+    border-top: 0.3mm solid var(--ink);
+    padding-top: 1.5mm;
+    margin-top: 1mm;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .case-breakdown .total.val { color: var(--accent); }
+
+  /* Timeline */
+  .timeline {
+    position: relative;
+  }
+  .timeline-bar {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1fr 1.5fr;
+    height: 7mm;
+    border: 0.2mm solid var(--rule);
+    background: #fff;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7.5pt;
+    overflow: hidden;
+  }
+  .timeline-bar > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 0.2mm solid var(--rule);
+    color: var(--ink-2);
+    padding: 0 1mm;
+    text-align: center;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+  .timeline-bar > div:last-child { border-right: none; }
+  .timeline-bar .active {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+  .timeline-labels {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1fr 1.5fr;
+    margin-top: 2mm;
+    font-size: 8pt;
+    line-height: 1.3;
+  }
+  .timeline-labels > div {
+    padding-right: 2.5mm;
+  }
+  .timeline-labels .lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7.5pt;
+    color: var(--ink-3);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .timeline-labels .txt {
+    color: var(--ink-2);
+    font-size: 7.5pt;
+    margin-top: 0.5mm;
+    line-height: 1.35;
+  }
+
+  /* FOOTER */
+  footer {
+    margin-top: auto;
+    padding-top: 4mm;
+    border-top: 0.3mm solid var(--ink);
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 5mm;
+    font-size: 8pt;
+    color: var(--ink-2);
+    line-height: 1.5;
+    position: relative;
+    z-index: 2;
+  }
+  footer .foot-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7.5pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 1.5mm;
+  }
+  footer b { color: var(--ink); font-weight: 600; }
+  footer .next-step {
+    color: var(--ink);
+  }
+  footer .next-step em {
+    font-family: "Fraunces", serif;
+    font-style: italic;
+    font-size: 10pt;
+  }
+  .pagemark {
+    position: absolute;
+    bottom: 6mm;
+    right: 15mm;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7pt;
+    color: var(--ink-3);
+    letter-spacing: 0.15em;
+  }
+
+  /* PRINT */
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  @media print {
+    html, body { background: #fff; }
+    .page {
+      margin: 0;
+      box-shadow: none;
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+    }
+  }
+</style>
+</head>
+<body>
+<article class="page">
+
+  <header>
+    <div>
+      <div class="eyebrow">Manufacturing Execution System · Proposal summary</div>
+      <h1 class="title">Jazzu <em>Steel</em></h1>
+      <div class="subtitle">A purpose-built MES for secondary steel producers on the DRI + Induction Furnace + Rolling Mill route. Design-partnered with Pulkit Metals Pvt. Ltd. to digitise heat traceability, chemistry, Mill Test Certificates and energy-per-tonne across Srikalahasti and Puducherry.</div>
+    </div>
+    <div class="meta">
+      <b>Prepared for</b><br>
+      Pulkit TMT Group<br>
+      <br>
+      <b>Version</b> &nbsp; 0.1 — Discovery<br>
+      <b>Date</b> &nbsp;&nbsp;&nbsp;&nbsp; April 2026<br>
+      <b>Status</b> &nbsp;&nbsp; Pre-shop-floor
+    </div>
+  </header>
+
+  <!-- PROBLEM -->
+  <section class="context">
+    <div class="context-label">The gap</div>
+    <div class="context-body">
+      Pulkit produces 6 lakh tonnes a year across three plants — yet <span class="hl">heat traceability sits in paper registers, spectrometer chemistry lives on lab PCs, Mill Test Certificates are typed by hand,</span> and energy per tonne is a month-end estimate. Four data streams exist. None of them meet.
+    </div>
+  </section>
+
+  <!-- GENEALOGY RIBBON -->
+  <div class="ribbon">
+    <span class="chip">DRI</span><span class="arrow">→</span>
+    <span class="chip">Heat</span><span class="arrow">→</span>
+    <span class="chip">Billet</span><span class="arrow">→</span>
+    <span class="chip">Rolled Bar</span><span class="arrow">→</span>
+    <span class="chip">Bundle</span><span class="arrow">→</span>
+    <span class="chip">MTC · Dispatch</span>
+    <span style="margin-left:auto; color:var(--ink-3)">One genealogy. Every bundle traceable in &lt; 3 seconds.</span>
+  </div>
+
+  <!-- FOUR MODULES -->
+  <section class="modules">
+    <div class="module">
+      <div class="tag">M1 · TRACEABILITY</div>
+      <h3>Heat-Number Genealogy</h3>
+      <p>Every tap gets a unique ID. Downstream billets, bars, bundles and dispatches link back through the chain. A customer complaint resolves in minutes, not days.</p>
+      <div class="stat">Query time &nbsp;<b>&lt; 3 sec</b></div>
+    </div>
+    <div class="module">
+      <div class="tag">M2 · CHEMISTRY</div>
+      <h3>Spectrometer Integration</h3>
+      <p>OES readings (Bruker / Spectro / Thermo) auto-captured and tied to the active heat. Out-of-spec alerts fire before tap, not after dispatch.</p>
+      <div class="stat">Zero re-keying &nbsp;·&nbsp; <b>&lt; 60s</b> alerts</div>
+    </div>
+    <div class="module">
+      <div class="tag">M5 · QUALITY · MTC</div>
+      <h3>Auto Mill Test Certificate</h3>
+      <p>Tensile, bend, rebend, elongation captured against the bundle. IS 1786-compliant MTC PDF, digitally signed, QR-verifiable, generated end-to-end.</p>
+      <div class="stat">From 25 min typed &nbsp;→&nbsp; <b>&lt; 30 sec</b></div>
+    </div>
+    <div class="module">
+      <div class="tag">M8 · ENERGY</div>
+      <h3>Energy &amp; Biomass / Tonne</h3>
+      <p>Furnace kWh, reheating oil, gasifier biomass attributed to heat and grade. UNDP / GEF reporting automated. CBAM-ready data from day one.</p>
+      <div class="stat">Heat-level attribution &nbsp;<b>± 3%</b></div>
+    </div>
+  </section>
+
+  <!-- BUSINESS CASE + TIMELINE -->
+  <section class="row">
+    <div>
+      <div class="section-head">Business case · Year 1</div>
+      <div class="hero-stat">
+        <div class="big"><em>₹4.24</em> Cr</div>
+        <div class="small">quantifiable benefit against <b>₹65–85 L</b> investment<br>payback in <b>~3 months</b></div>
+      </div>
+      <div class="case-breakdown">
+        <div>Energy optimisation · 1% of 6 L MT</div><div class="val">₹2.88 Cr</div>
+        <div>Yield gain from chemistry alerts · 0.3%</div><div class="val">₹99 L</div>
+        <div>MTC typing time eliminated</div><div class="val">₹22 L</div>
+        <div>Complaint resolution time (indirect)</div><div class="val">₹15 L</div>
+        <div class="total">Total quantifiable benefit</div><div class="val total">₹4.24 Cr</div>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <div class="section-head">Delivery timeline · 22 weeks</div>
+      <div class="timeline-bar">
+        <div>W 1–8</div>
+        <div class="active">W 9–12</div>
+        <div class="active">W 13–16</div>
+        <div>W 17–22</div>
+      </div>
+      <div class="timeline-labels">
+        <div>
+          <div class="lbl">Build</div>
+          <div class="txt">Data model, edge gateway, OES bridge, tablet UIs, MTC engine.</div>
+        </div>
+        <div>
+          <div class="lbl">Shadow</div>
+          <div class="txt">Parallel-run with paper. Verify parity, train operators.</div>
+        </div>
+        <div>
+          <div class="lbl">Go-live SRK</div>
+          <div class="txt">Srikalahasti cuts over. Paper retired module by module.</div>
+        </div>
+        <div>
+          <div class="lbl">Rollout PDY</div>
+          <div class="txt">Puducherry onboarded. Group dashboard live.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div>
+      <div class="foot-label">Next step</div>
+      <div class="next-step"><em>Shop-floor discovery visit</em> at Srikalahasti and Puducherry, followed by a scoped commercial proposal within 10 working days.</div>
+    </div>
+    <div>
+      <div class="foot-label">Track record</div>
+      <b>Jazzu MES</b> — production-grade MES, deployed in manufacturing. <b>Jazzu Stitch</b> — MES for garment manufacturing. Steel is the natural next extension of the Jazzu platform.
+    </div>
+    <div>
+      <div class="foot-label">Contact</div>
+      <b>[Your name]</b><br>
+      [phone] &nbsp;·&nbsp; [email]<br>
+      jazzu.in
+    </div>
+  </footer>
+
+  <div class="pagemark">JAZZU · STEEL · 01 / 01</div>
+</article>
+</body>
+</html>

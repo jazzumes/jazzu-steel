@@ -1,0 +1,31 @@
+{
+  "name": "jazzu-steel",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Jazzu Steel MES — monorepo root",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.11.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "stack:up": "docker compose -f infra/docker/docker-compose.yml up -d",
+    "stack:down": "docker compose -f infra/docker/docker-compose.yml down",
+    "stack:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
+    "stack:reset": "docker compose -f infra/docker/docker-compose.yml down -v",
+    "db:generate": "pnpm --filter @jazzu/db prisma:generate",
+    "db:migrate": "pnpm --filter @jazzu/db prisma:migrate",
+    "db:reset": "pnpm --filter @jazzu/db prisma:reset",
+    "seed": "tsx scripts/seed.ts",
+    "dev": "pnpm stack:up && pnpm db:migrate && pnpm -r --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+# Required for GitHub OIDC → AWS IAM role.
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REGISTRY: 123456789012.dkr.ecr.ap-south-1.amazonaws.com   # set by terraform output
+  CLUSTER: jazzu-staging
+  ROLE_ARN: arn:aws:iam::123456789012:role/jazzu-staging-ci-release  # output of github_oidc.tf
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [api, worker, web]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Compute tags
+        id: tags
+        run: |
+          SHA="${GITHUB_SHA::12}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF##refs/tags/}"
+            echo "tags=${{ env.ECR_REGISTRY }}/jazzu/${{ matrix.image }}:${VERSION},${{ env.ECR_REGISTRY }}/jazzu/${{ matrix.image }}:staging,${{ env.ECR_REGISTRY }}/jazzu/${{ matrix.image }}:${SHA}" >> $GITHUB_OUTPUT
+          else
+            echo "tags=${{ env.ECR_REGISTRY }}/jazzu/${{ matrix.image }}:staging,${{ env.ECR_REGISTRY }}/jazzu/${{ matrix.image }}:${SHA}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build + push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/Dockerfile.${{ matrix.image }}
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Force-refresh ECS services
+        run: |
+          for svc in api worker web; do
+            aws ecs update-service \
+              --cluster ${{ env.CLUSTER }} \
+              --service ${{ env.CLUSTER }}-$svc \
+              --force-new-deployment \
+              --query 'service.serviceName' --output text
+          done
+
+      - name: Wait for services to stabilise
+        run: |
+          for svc in api worker web; do
+            aws ecs wait services-stable \
+              --cluster ${{ env.CLUSTER }} \
+              --services ${{ env.CLUSTER }}-$svc
+          done

@@ -1,0 +1,51 @@
+{
+  "name": "@jazzu/api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'lint: configured in M1'",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.685.0",
+    "@aws-sdk/s3-request-presigner": "^3.685.0",
+    "@jazzu/db": "workspace:*",
+    "@jazzu/domain": "workspace:*",
+    "@jazzu/mtc-render": "workspace:*",
+    "@jazzu/shared": "workspace:*",
+    "@nestjs/common": "^10.4.7",
+    "@nestjs/core": "^10.4.7",
+    "@nestjs/platform-express": "^10.4.7",
+    "bullmq": "^5.21.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "ioredis": "^5.4.1",
+    "jose": "^5.9.6",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "@swc-node/register": "^1.10.9",
+    "@swc/core": "^1.9.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.55.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.54.0",
+    "@opentelemetry/resources": "^1.28.0",
+    "@opentelemetry/sdk-node": "^0.54.0",
+    "@opentelemetry/semantic-conventions": "^1.28.0"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^10.4.7",
+    "@testcontainers/postgresql": "^10.13.2",
+    "@types/node": "^20.14.10",
+    "@types/supertest": "^6.0.2",
+    "supertest": "^7.0.0",
+    "testcontainers": "^10.13.2",
+    "vitest": "^2.1.4"
+  }
+}

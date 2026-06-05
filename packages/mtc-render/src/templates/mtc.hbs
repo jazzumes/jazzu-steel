@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>{{mtcNo}}</title>
+<style>
+  @page { size: A4; margin: 12mm 14mm; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #111; font-size: 11px; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: 0.04em; }
+  h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px solid #999; padding-bottom: 2px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .header .meta { text-align: right; font-size: 10px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  th, td { border: 1px solid #888; padding: 4px 6px; text-align: left; }
+  th { background: #eee; font-weight: 600; }
+  .kv { display: grid; grid-template-columns: 30% 70%; row-gap: 3px; column-gap: 8px; font-size: 11px; }
+  .kv .k { color: #444; }
+  .footer { display: flex; justify-content: space-between; margin-top: 24px; font-size: 10px; color: #444; }
+  .qr { text-align: center; }
+  .qr img { width: 96px; height: 96px; }
+  .stamp { padding: 6px 10px; border: 1.5px solid #1a8a4d; color: #1a8a4d; display: inline-block;
+           font-weight: 700; letter-spacing: 0.05em; transform: rotate(-3deg); }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>MILL TEST CERTIFICATE</h1>
+      <div>{{producer.name}} · BIS Lic: {{producer.bisLicense}} · ISO 9001</div>
+      <div>Plant: {{plant.name}} ({{plant.code}})</div>
+    </div>
+    <div class="meta">
+      <div><b>{{mtcNo}}</b></div>
+      <div>Issued: {{issuedAt}}</div>
+      <div>Standard: IS 1786</div>
+    </div>
+  </div>
+
+  <h2>Customer & dispatch</h2>
+  <div class="kv">
+    <div class="k">Customer</div>      <div>{{customer.name}}</div>
+    <div class="k">Customer PO</div>   <div>{{customer.po}}</div>
+    <div class="k">Challan no.</div>   <div>{{customer.challan}}</div>
+    <div class="k">Bundle no.</div>    <div>{{bundle.no}}</div>
+    <div class="k">Heat no.</div>      <div>{{heat.no}}</div>
+    <div class="k">Grade</div>         <div>{{bundle.grade}}</div>
+    <div class="k">Diameter</div>      <div>{{bundle.diameterMm}} mm</div>
+    <div class="k">Length</div>        <div>{{bundle.lengthM}} m</div>
+    <div class="k">Bundle weight</div> <div>{{bundle.weightKg}} kg</div>
+  </div>
+
+  <h2>Chemical composition (% by mass)</h2>
+  <table>
+    <thead>
+      <tr>
+        {{#each chemistry.elements}}
+          <th>{{element}}</th>
+        {{/each}}
+        <th>Sample</th>
+        <th>Sampled (IST)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        {{#each chemistry.elements}}
+          <td>{{value}}</td>
+        {{/each}}
+        <td>{{chemistry.sampleNo}}</td>
+        <td>{{chemistry.sampledAt}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Mechanical properties</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Yield (MPa)</th>
+        <th>UTS (MPa)</th>
+        <th>UTS/YS</th>
+        <th>Elongation (%)</th>
+        <th>Bend ({{mech.bendMandrel}})</th>
+        <th>Re-bend ({{mech.rebendMandrel}})</th>
+        <th>Mass/m (kg)</th>
+        <th>Mass var (%)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{mech.yieldMpa}}</td>
+        <td>{{mech.utsMpa}}</td>
+        <td>{{mech.utsYsRatio}}</td>
+        <td>{{mech.elongationPct}}</td>
+        <td>{{mech.bendResult}}</td>
+        <td>{{mech.rebendResult}}</td>
+        <td>{{mech.massPerMKg}}</td>
+        <td>{{mech.massVariationPct}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <div>
+      <div><b>QA head:</b> {{signatory.empId}}</div>
+      <div>Signed (digital): {{signatory.signedAt}}</div>
+      <div style="margin-top: 8px;"><span class="stamp">VERIFIED</span></div>
+      <div style="margin-top: 6px;">Verify online: {{verifyUrl}}</div>
+    </div>
+    <div class="qr">
+      <img src="{{qrDataUrl}}" alt="QR" />
+      <div style="font-size: 9px; color: #555;">Scan to verify</div>
+    </div>
+  </div>
+</body>
+</html>

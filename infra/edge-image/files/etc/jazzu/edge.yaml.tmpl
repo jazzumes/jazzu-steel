@@ -1,0 +1,54 @@
+# /etc/jazzu/edge.yaml — rendered at boot by jazzu-edge-bootstrap.sh
+# from /etc/jazzu/bootstrap.env. Plant-specific meter layouts should be
+# set via a cloud-init user-data override of this file per plant.
+
+oes_watcher:
+  enabled: true
+  watch_dir: /var/lib/jazzu/oes-exports
+  archive_dir: /var/lib/jazzu/oes-archive
+  instrument:
+    instrument_id: bruker_q4_18_4412
+    element_columns:
+      C: C
+      Mn: Mn
+      Si: Si
+      S: S
+      P: P
+      Cu: Cu
+      Cr: Cr
+      Ni: Ni
+      Mo: Mo
+    filename_pattern: '(?P<sample_no>S\d+)-(?P<heat_no>HT-[A-Z]{3}-\d{8}-\d{3,})'
+
+modbus_poller:
+  enabled: true
+  poll_interval_s: 60
+  meters:
+    - id: if02_kwh
+      type: electrical
+      plant_code: {{PLANT_CODE}}
+      protocol: modbus_tcp
+      host: 10.20.30.41
+      port: 502
+      unit_id: 1
+      totaliser_register:
+        address: 40001
+        type: float32
+        scale: 1.0
+      unit: kWh
+    - id: if01_kwh
+      type: electrical
+      plant_code: {{PLANT_CODE}}
+      protocol: modbus_tcp
+      host: 10.20.30.42
+      port: 502
+      unit_id: 1
+      totaliser_register: { address: 40001, type: float32, scale: 1.0 }
+      unit: kWh
+
+sync:
+  cloud_base_url: {{CLOUD_BASE_URL}}
+  edge_site: {{EDGE_SITE}}
+  actor_emp_id: svc:edge-{{PLANT_CODE}}
+  timeout_s: 10
+  max_retries: 5

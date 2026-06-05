@@ -1,0 +1,49 @@
+# Build context must stay small — pnpm's content-addressable store is huge.
+node_modules
+**/node_modules
+.pnpm-store
+**/.pnpm-store
+
+# Build outputs (we rebuild in the image)
+dist
+build
+.next
+out
+**/dist
+**/build
+**/.next
+**/out
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# Python edge — doesn't belong in the Node images
+apps/edge/.venv
+apps/edge/**/__pycache__
+apps/edge/.pytest_cache
+
+# Local stack data + secrets
+infra/docker/.data
+.env
+.env.*
+!.env.example
+
+# VCS
+.git
+.github
+
+# Editors / OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Tests / docs not needed in production images
+**/__tests__
+**/*.test.ts
+# packages/mocks intentionally NOT excluded — the seed container needs it,
+# and @jazzu/mocks refuses to load when NODE_ENV=production.
+
+# Coverage / logs
+coverage
+**/coverage
+*.log

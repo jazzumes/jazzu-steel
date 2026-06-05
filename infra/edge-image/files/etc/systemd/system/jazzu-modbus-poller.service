@@ -1,0 +1,27 @@
+[Unit]
+Description=Jazzu Modbus poller (read-only, R8)
+Documentation=https://jazzu.steel/docs/edge
+After=network-online.target jazzu-edge-bootstrap.service
+Wants=network-online.target
+Requires=jazzu-edge-bootstrap.service
+
+[Service]
+Type=simple
+User=nobody
+Group=nogroup
+WorkingDirectory=/opt/jazzu
+EnvironmentFile=-/etc/jazzu/environment
+ExecStart=/opt/jazzu/.venv/bin/python -m jazzu_edge.cli.modbus_poller --config /etc/jazzu/edge.yaml
+Restart=always
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+DeviceAllow=char-ttyUSB rw
+DeviceAllow=char-ttyS rw
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jazzu
+ProtectHome=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,352 @@
+// Jazzu Steel — Prisma schema (M0 baseline)
+// Mirrors spec.md §3 with the conventions in prompt.md §4:
+//   * Heat / billet / bar / bundle numbers are human-meaningful strings (PKs).
+//   * Weights stored in integer kilograms (`*_kg`). Tonnes never persisted.
+//   * All timestamps TIMESTAMPTZ; UTC in DB, displayed in Asia/Kolkata (R7).
+//   * Status fields use string enums for forward-compat with new states.
+//
+// TimescaleDB hypertables and the v_bundle_genealogy view live in
+// packages/db/sql/ and are applied by raw SQL migration alongside Prisma.
+
+generator client {
+  provider = "prisma-client-js"
+  // Default output: node_modules/@prisma/client — matches `import { PrismaClient } from "@prisma/client"`
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Reference / config ────────────────────────────────────────────────────
+
+model Plant {
+  code      String   @id @db.VarChar(8)        // SRK, PDY, LAG
+  name      String   @db.VarChar(64)
+  timezone  String   @db.VarChar(32)           // Asia/Kolkata
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  heats        Heat[]
+  biomassLogs  BiomassLog[]
+
+  @@map("plants")
+}
+
+// IS 1786 mechanical-property ranges per grade. Seeded; checked in M3
+// when computing mech_test verdict.
+model GradeMechSpec {
+  id              BigInt   @id @default(autoincrement())
+  grade           String   @unique @db.VarChar(16)
+  yieldMinMpa     Decimal? @map("yield_min_mpa") @db.Decimal(8, 2)
+  utsMinMpa       Decimal? @map("uts_min_mpa") @db.Decimal(8, 2)
+  utsYsRatioMin   Decimal? @map("uts_ys_ratio_min") @db.Decimal(6, 3)
+  elongationMinPct Decimal? @map("elongation_min_pct") @db.Decimal(5, 2)
+  bendMandrel     String?  @map("bend_mandrel") @db.VarChar(8)        // "3d", "4d", "5d"
+  rebendMandrel   String?  @map("rebend_mandrel") @db.VarChar(8)
+  source          String?  @db.VarChar(32)                            // "IS 1786:2008"
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("grade_mech_specs")
+}
+
+// IS 1786 grade element ranges. Seeded; never hard-coded in app code (R4).
+model GradeSpec {
+  id           BigInt   @id @default(autoincrement())
+  grade        String   @db.VarChar(16)        // Fe500, Fe500D, Fe550, Fe550D
+  element      String   @db.VarChar(4)         // C, Mn, Si, S, P, Cu, Cr, Ni, Mo
+  specMinPct   Decimal? @map("spec_min_pct") @db.Decimal(8, 5)
+  specMaxPct   Decimal? @map("spec_max_pct") @db.Decimal(8, 5)
+  warnMarginPct Decimal? @map("warn_margin_pct") @db.Decimal(8, 5)
+  source       String?  @db.VarChar(32)        // "IS 1786:2008"
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([grade, element])
+  @@map("grade_specs")
+}
+
+// ─── M1: Heat traceability ────────────────────────────────────────────────
+
+model Heat {
+  heatNo         String    @id @map("heat_no") @db.VarChar(32)   // HT-SRK-20260422-007
+  plantCode      String    @map("plant_code") @db.VarChar(8)
+  furnaceId      String    @map("furnace_id") @db.VarChar(16)    // IF-01, IF-02
+  shiftCode      String    @map("shift_code") @db.Char(1)        // A, B, C
+  operatorEmpId  String?   @map("operator_emp_id") @db.VarChar(16)
+  gradeTarget    String    @map("grade_target") @db.VarChar(16)
+  heatStartAt    DateTime  @map("heat_start_at") @db.Timestamptz(6)
+  tapAt          DateTime? @map("tap_at") @db.Timestamptz(6)
+  tapWeightKg    Int?      @map("tap_weight_kg")                 // kg, integer (prompt §4)
+  tapTempC       Decimal?  @map("tap_temp_c") @db.Decimal(6, 1)
+  tapToTapMin    Int?      @map("tap_to_tap_min")
+  energyKwh      Decimal?  @map("energy_kwh") @db.Decimal(12, 2)
+  status         String    @db.VarChar(16)                       // created | charging | tapped | rejected
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  plant            Plant                  @relation(fields: [plantCode], references: [code])
+  charges          HeatCharge[]
+  billets          Billet[]
+  spectroReadings  SpectroReading[]
+  energyAttribution HeatEnergyAttribution?
+  mtcs             Mtc[]
+
+  @@index([plantCode, heatStartAt(sort: Desc)], map: "idx_heats_plant_date")
+  @@map("heats")
+}
+
+model HeatCharge {
+  id           BigInt   @id @default(autoincrement())
+  heatNo       String   @map("heat_no") @db.VarChar(32)
+  materialType String   @map("material_type") @db.VarChar(32)    // sponge_iron | scrap_hms1 | fe_si | fe_mn | carbon
+  materialLot  String?  @map("material_lot") @db.VarChar(32)
+  weightKg     Int      @map("weight_kg")                        // kg, integer
+  addedAt      DateTime @map("added_at") @db.Timestamptz(6)
+
+  heat Heat @relation(fields: [heatNo], references: [heatNo])
+
+  @@index([heatNo], map: "idx_heat_charges_heat")
+  @@map("heat_charges")
+}
+
+model Billet {
+  billetNo       String    @id @map("billet_no") @db.VarChar(32)  // BL-SRK-20260422-031
+  heatNo         String    @map("heat_no") @db.VarChar(32)
+  crossSectionMm String?   @map("cross_section_mm") @db.VarChar(16)  // 125x125
+  lengthMm       Int?      @map("length_mm")
+  weightKg       Int?      @map("weight_kg")
+  castAt         DateTime? @map("cast_at") @db.Timestamptz(6)
+  yardLocation   String?   @map("yard_location") @db.VarChar(32)
+  status         String    @db.VarChar(16)                        // cast | in_yard | charged | rolled | rejected
+
+  heat Heat        @relation(fields: [heatNo], references: [heatNo])
+  bars RolledBar[]
+
+  @@index([heatNo])
+  @@map("billets")
+}
+
+model RolledBar {
+  barNo      String    @id @map("bar_no") @db.VarChar(32)         // BR-SRK-20260422-091
+  billetNo   String    @map("billet_no") @db.VarChar(32)
+  diameterMm Decimal?  @map("diameter_mm") @db.Decimal(4, 1)
+  grade      String?   @db.VarChar(16)
+  lengthM    Decimal?  @map("length_m") @db.Decimal(8, 2)
+  weightKg   Int?      @map("weight_kg")
+  rolledAt   DateTime? @map("rolled_at") @db.Timestamptz(6)
+  millLine   String?   @map("mill_line") @db.VarChar(16)          // M1, M2
+
+  billet      Billet       @relation(fields: [billetNo], references: [billetNo])
+  bundleLinks BundleBar[]
+
+  @@index([billetNo])
+  @@map("rolled_bars")
+}
+
+model Bundle {
+  bundleNo       String    @id @map("bundle_no") @db.VarChar(32)  // BN-SRK-20260422-0412
+  grade          String    @db.VarChar(16)
+  diameterMm     Decimal?  @map("diameter_mm") @db.Decimal(4, 1)
+  lengthM        Decimal?  @map("length_m") @db.Decimal(4, 1)     // standard 12m
+  bundleWeightKg Int?      @map("bundle_weight_kg")
+  bundleCount    Int?      @map("bundle_count")
+  bundledAt      DateTime? @map("bundled_at") @db.Timestamptz(6)
+  status         String    @db.VarChar(16)                        // bundled | tested | dispatched | on_hold
+
+  bars      BundleBar[]
+  mechTests MechTest[]
+  mtcs      Mtc[]
+
+  @@map("bundles")
+}
+
+model BundleBar {
+  bundleNo String @map("bundle_no") @db.VarChar(32)
+  barNo    String @map("bar_no") @db.VarChar(32)
+
+  bundle Bundle    @relation(fields: [bundleNo], references: [bundleNo])
+  bar    RolledBar @relation(fields: [barNo], references: [barNo])
+
+  @@id([bundleNo, barNo])
+  @@map("bundle_bars")
+}
+
+// ─── M2: Spectrometer ─────────────────────────────────────────────────────
+
+model SpectroReading {
+  id            BigInt   @id @default(autoincrement())
+  heatNo        String?  @map("heat_no") @db.VarChar(32)          // null = unassigned (chemist forgot)
+  sampleNo      String   @map("sample_no") @db.VarChar(8)         // S1, S2, S3
+  sampleStage   String   @map("sample_stage") @db.VarChar(16)     // pre_tap | post_tap | billet
+  sampledAt     DateTime @map("sampled_at") @db.Timestamptz(6)
+  instrumentId  String?  @map("instrument_id") @db.VarChar(32)
+  rawFileS3Key  String?  @map("raw_file_s3_key")
+  burns         Int?
+  ceValue       Decimal? @map("ce_value") @db.Decimal(6, 4)
+  verdict       String?  @db.VarChar(16)                          // ok | warn | out_of_spec  (server-computed, R4)
+  receivedAt    DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  heat     Heat?              @relation(fields: [heatNo], references: [heatNo])
+  elements SpectroElement[]
+
+  @@index([heatNo], map: "idx_spectro_heat")
+  @@index([sampledAt(sort: Desc)], map: "idx_spectro_sampled_at")
+  @@map("spectro_readings")
+}
+
+model SpectroElement {
+  id          BigInt   @id @default(autoincrement())
+  readingId   BigInt   @map("reading_id")
+  element     String   @db.VarChar(4)                             // C, Mn, Si, S, P, Cu, Cr, Ni
+  valuePct    Decimal  @map("value_pct") @db.Decimal(8, 5)
+  specMinPct  Decimal? @map("spec_min_pct") @db.Decimal(8, 5)
+  specMaxPct  Decimal? @map("spec_max_pct") @db.Decimal(8, 5)
+  status      String?  @db.VarChar(8)                             // ok | warn | fail  (server-computed, R4)
+
+  reading SpectroReading @relation(fields: [readingId], references: [id], onDelete: Cascade)
+
+  @@index([readingId])
+  @@map("spectro_elements")
+}
+
+// ─── M5: Quality + MTC ────────────────────────────────────────────────────
+
+model MechTest {
+  id               BigInt   @id @default(autoincrement())
+  bundleNo         String   @map("bundle_no") @db.VarChar(32)
+  testedByEmpId    String?  @map("tested_by_emp_id") @db.VarChar(16)
+  testedAt         DateTime @map("tested_at") @db.Timestamptz(6)
+  yieldMpa         Decimal? @map("yield_mpa") @db.Decimal(8, 2)
+  utsMpa           Decimal? @map("uts_mpa") @db.Decimal(8, 2)
+  utsYsRatio       Decimal? @map("uts_ys_ratio") @db.Decimal(6, 3)
+  elongationPct    Decimal? @map("elongation_pct") @db.Decimal(5, 2)
+  bendResult       String?  @map("bend_result") @db.VarChar(16)
+  bendMandrel      String?  @map("bend_mandrel") @db.VarChar(8)
+  rebendResult     String?  @map("rebend_result") @db.VarChar(16)
+  rebendMandrel    String?  @map("rebend_mandrel") @db.VarChar(8)
+  massPerMKg       Decimal? @map("mass_per_m_kg") @db.Decimal(6, 4)
+  massVariationPct Decimal? @map("mass_variation_pct") @db.Decimal(5, 2)
+  verdict          String   @db.VarChar(16)                       // pass | fail
+  remarks          String?
+
+  bundle Bundle @relation(fields: [bundleNo], references: [bundleNo])
+
+  @@index([bundleNo])
+  @@map("mech_tests")
+}
+
+model Mtc {
+  mtcNo         String   @id @map("mtc_no") @db.VarChar(32)        // MTC-SRK-2026-04871
+  bundleNo      String   @map("bundle_no") @db.VarChar(32)
+  heatNo        String   @map("heat_no") @db.VarChar(32)
+  customerName  String?  @map("customer_name") @db.VarChar(128)
+  customerPo    String?  @map("customer_po") @db.VarChar(64)
+  challanNo     String?  @map("challan_no") @db.VarChar(64)
+  status        String   @default("queued") @db.VarChar(16)         // queued | rendering | signed | failed
+  pdfS3Key      String?  @map("pdf_s3_key")                         // populated on success
+  qrToken       String   @unique @map("qr_token") @db.VarChar(64)
+  signedByEmpId String?  @map("signed_by_emp_id") @db.VarChar(16)
+  signedAt      DateTime? @map("signed_at") @db.Timestamptz(6)
+  failureReason String?  @map("failure_reason")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  bundle Bundle @relation(fields: [bundleNo], references: [bundleNo])
+  heat   Heat   @relation(fields: [heatNo], references: [heatNo])
+
+  @@index([bundleNo])
+  @@index([heatNo])
+  @@index([status])
+  @@map("mtcs")
+}
+
+// ─── M8: Energy + biomass ─────────────────────────────────────────────────
+// energy_samples is a TimescaleDB hypertable — created via raw SQL in
+// packages/db/sql/timescale.sql so it can be turned into a hypertable.
+// We declare it in Prisma so the typed client knows about it.
+
+model EnergySample {
+  // composite "primary key" via @@id since hypertables key on (time, …)
+  time      DateTime @db.Timestamptz(6)
+  plantCode String   @map("plant_code") @db.VarChar(8)
+  meterId   String   @map("meter_id") @db.VarChar(32)              // if02_kwh, rhf_oil_flow, mill_kwh
+  meterType String   @map("meter_type") @db.VarChar(16)            // electrical | oil | biomass
+  value     Decimal  @db.Decimal(14, 4)
+  unit      String   @db.VarChar(8)                                // kWh, L, kg
+  quality   String   @default("ok") @db.VarChar(8)                 // ok | estimated | bad
+
+  @@id([time, meterId])
+  @@index([meterId, time(sort: Desc)], map: "idx_energy_meter_time")
+  @@map("energy_samples")
+}
+
+model HeatEnergyAttribution {
+  heatNo        String   @id @map("heat_no") @db.VarChar(32)
+  furnaceKwh    Decimal? @map("furnace_kwh") @db.Decimal(12, 2)
+  kwhPerTonne   Decimal? @map("kwh_per_tonne") @db.Decimal(8, 2)   // R5 — server-computed only
+  rhfOilLitres  Decimal? @map("rhf_oil_litres") @db.Decimal(10, 2)
+  biomassKg     Decimal? @map("biomass_kg") @db.Decimal(10, 2)
+  millKwh       Decimal? @map("mill_kwh") @db.Decimal(10, 2)
+  computedAt    DateTime @default(now()) @map("computed_at") @db.Timestamptz(6)
+
+  heat Heat @relation(fields: [heatNo], references: [heatNo])
+
+  @@map("heat_energy_attribution")
+}
+
+model BiomassLog {
+  id                  BigInt   @id @default(autoincrement())
+  plantCode           String   @map("plant_code") @db.VarChar(8)
+  logDate             DateTime @map("log_date") @db.Date
+  biomassType         String?  @map("biomass_type") @db.VarChar(32)  // rice_husk | groundnut_shell | sawdust
+  quantityKg          Int      @map("quantity_kg")                    // kg, integer
+  recordedByEmpId     String?  @map("recorded_by_emp_id") @db.VarChar(16)
+  weighbridgeSlipNo   String?  @map("weighbridge_slip_no") @db.VarChar(32)
+
+  plant Plant @relation(fields: [plantCode], references: [code])
+
+  @@unique([plantCode, logDate, biomassType])
+  @@map("biomass_log")
+}
+
+// ─── M2: Alerts ───────────────────────────────────────────────────────────
+// Captures out-of-spec chemistry events (and, in M5, MTC failures, energy
+// anomalies). Surfaced on dashboards + sent via SMS/WhatsApp in M5.
+
+model Alert {
+  id           BigInt   @id @default(autoincrement())
+  raisedAt     DateTime @default(now()) @map("raised_at") @db.Timestamptz(6)
+  plantCode    String   @map("plant_code") @db.VarChar(8)
+  kind         String   @db.VarChar(32)         // chemistry_out_of_spec | chemistry_warn | …
+  severity     String   @db.VarChar(8)          // info | warn | crit
+  entityType   String   @map("entity_type") @db.VarChar(32)  // heat | bundle | mtc
+  entityId     String   @map("entity_id") @db.VarChar(64)
+  summary      String   @db.VarChar(256)
+  payload      Json?
+  acknowledged Boolean  @default(false)
+  ackByEmpId   String?  @map("ack_by_emp_id") @db.VarChar(16)
+  ackAt        DateTime? @map("ack_at") @db.Timestamptz(6)
+
+  @@index([plantCode, raisedAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("alerts")
+}
+
+// ─── R6: Audit log ────────────────────────────────────────────────────────
+// Every mutation to heats / mtcs / mech_tests / spectro_readings writes one
+// row here. Background workers use a service principal in actorEmpId.
+
+model AuditLog {
+  id           BigInt   @id @default(autoincrement())
+  occurredAt   DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  actorEmpId   String   @map("actor_emp_id") @db.VarChar(32)        // emp id, or "svc:<worker-name>"
+  actorRole    String?  @map("actor_role") @db.VarChar(32)
+  entityType   String   @map("entity_type") @db.VarChar(32)         // heat | mtc | mech_test | spectro_reading
+  entityId     String   @map("entity_id") @db.VarChar(64)
+  action       String   @db.VarChar(16)                             // create | update | delete | sign
+  diff         Json?                                                 // { before: {...}, after: {...} }
+
+  @@index([entityType, entityId])
+  @@index([occurredAt(sort: Desc)])
+  @@map("audit_log")
+}

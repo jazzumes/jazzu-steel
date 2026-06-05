@@ -1,0 +1,31 @@
+{
+  "name": "@jazzu/worker",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'lint: configured in M1'",
+    "test": "echo 'tests: covered by apps/api integration suite'"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.685.0",
+    "@aws-sdk/s3-request-presigner": "^3.685.0",
+    "@jazzu/db": "workspace:*",
+    "@jazzu/domain": "workspace:*",
+    "@jazzu/mtc-render": "workspace:*",
+    "@jazzu/shared": "workspace:*",
+    "bullmq": "^5.21.2",
+    "ioredis": "^5.4.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.55.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.54.0",
+    "@opentelemetry/resources": "^1.28.0",
+    "@opentelemetry/sdk-node": "^0.54.0",
+    "@opentelemetry/semantic-conventions": "^1.28.0"
+  }
+}
